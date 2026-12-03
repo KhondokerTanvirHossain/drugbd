@@ -13,7 +13,7 @@
  */
 
 /** §7.11.5: semver, independent of the server version. */
-export const GUIDE_VERSION = "1.8.0";
+export const GUIDE_VERSION = "1.9.0";
 export const GUIDE_TITLE = "IntelliDrugs QA guide";
 export const GUIDE_TOPICS = ["overview", "data_model", "sources", "checks", "pitfalls", "reporting"] as const;
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
@@ -127,7 +127,8 @@ const SOURCES = md(
   "## NLM RxNav",
   "",
   "- Authoritative for `RXCUI`: `https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm={c}`.",
-  "- `SNOMEDCT` codes also come from RxNav; check them there: `https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&searchTerm={c}`.",
+  "- `SNOMEDCT` codes also come from RxNav. A record links each one to its concept in NHS England's SNOMED CT browser: `https://termbrowser.nhs.uk/?perspective=full&conceptId1={c}`.",
+  "- That browser shows a cookie notice and a licence agreement before the concept, so check a `SNOMEDCT` code as data with the `allProperties` call below.",
   "- As data, without a browser: `https://rxnav.nlm.nih.gov/REST/rxcui/{c}/allProperties.json?prop=codes` (`{c}` the RxCUI) lists the codes RxNav holds for an RxCUI, `ATC`, `DRUGBANK` and `SNOMEDCT` among them; the pipeline reads the same call.",
   "- `https://rxnav.nlm.nih.gov/REST/rxcui/{c}/properties.json` gives an RxCUI's `name` and `tty`, of any type (`IN` an ingredient, `PIN` a precise ingredient such as a salt, `BN` a brand, and others); the pipeline keeps an RxCUI only when it is an IN, or a PIN that leads to one IN.",
   "- `https://rxnav.nlm.nih.gov/REST/rxcui/{c}/related.json?tty=IN` gives the ingredient (IN) of an RxCUI, so it leads a PIN to its IN; the pipeline reads it for that.",

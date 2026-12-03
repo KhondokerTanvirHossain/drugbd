@@ -44,6 +44,9 @@ const GUIDE_HISTORY: readonly { version: string; sha256: string }[] = [
   // 1.8.0 (D77): an ICD11_XM code links to its concept in DGDA's ICD-11 list on OCL, whose JSON gives the WHO browser page
   // (sources); the pipeline keeps the interaction id of a listed pair whose DDInter page is empty, not a finding (checks)
   { version: "1.8.0", sha256: "58fda2a007d488e246f047d37ca3270005622931ef0fff531acdc37c01788217" },
+  // 1.9.0 (D79): a SNOMEDCT code links to its concept in NHS England's SNOMED CT browser, which shows a cookie notice and a
+  // licence agreement first, so a model checks the code as data with RxNav's allProperties call (sources)
+  { version: "1.9.0", sha256: "2cb58d568e1268f27b3882a06574af25b095311236ed29881a1c2ba05951716f" },
 ];
 
 const contentHash = () => createHash("sha256")

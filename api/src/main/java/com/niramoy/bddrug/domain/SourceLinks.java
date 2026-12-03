@@ -29,7 +29,9 @@ public final class SourceLinks {
             "https://atcddd.fhi.no/atc_ddd_index/?code={c}&showdescription=no", "WHO ATC/DDD Index"),
         "DRUGBANK", new Rule(Pattern.compile("^DB[0-9]{5}$"), "https://go.drugbank.com/drugs/{c}", "DrugBank"),
         "SNOMEDCT", new Rule(Pattern.compile("^[0-9]{6,18}$"),
-            "https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&searchTerm={c}", "RxNav (SNOMED CT search)"),
+            // D79: the concept itself in NHS England's SNOMED CT browser; RxNav's SNOMED search opened the first of several
+            // RxNorm concepts (395939008: clavulanic acid 21216, which has no products) and warned it was "sparse"
+            "https://termbrowser.nhs.uk/?perspective=full&conceptId1={c}", "SNOMED CT Browser (NHS England)"),
         "ICD11_XM", new Rule(Pattern.compile("^XM[0-9A-Z]{4}$"), OCL_ICD11_CONCEPT + "{c}/", "ICD-11 code list (OCL)"),
         "DDINTER", new Rule(Pattern.compile("^DDInter[0-9]{1,6}$"),
             "https://ddinter2.scbdd.com/server/drug-detail/{c}/", "DDInter 2.0"));
