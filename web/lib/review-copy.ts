@@ -281,4 +281,6 @@ export const SHARED_WORDS = {
   name: "Name", actions: "Actions", example: "Example",
   // QA API reference (§1.7 note): the reference's "Code" column and "Yes"/"No" (Learn prints them) and "Endpoints" (Learn's heading)
   code: "Code", yes: "Yes", no: "No", endpoints: "Endpoints",
+  // D79: the evidence drawer's SNOMED CT source row (CodeChip, Learn and the public pages print it already)
+  snomed: "SNOMED CT",
 } as const;

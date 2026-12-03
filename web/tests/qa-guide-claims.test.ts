@@ -181,7 +181,8 @@ const PATTERNS: Record<string, Origin> = {
   "https://tr.ocl.dghs.gov.bd/#/orgs/MoHFW/sources/DGDA-Drugs/concepts/{conceptId}/":
     'OCL_CONCEPT = "https://tr.ocl.dghs.gov.bd/#/orgs/MoHFW/sources/DGDA-Drugs/concepts/"',
   "https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm={c}": '"https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm={c}"',
-  "https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&searchTerm={c}": '"https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&searchTerm={c}"',
+  // guide 1.9.0 (D79): SNOMED CT links to NHS England's browser, built by SourceLinks
+  "https://termbrowser.nhs.uk/?perspective=full&conceptId1={c}": '"https://termbrowser.nhs.uk/?perspective=full&conceptId1={c}"',
   "https://api.tr.ocl.dghs.gov.bd/orgs/MoHFW/sources/DGDA-Drugs/concepts/{conceptId}/?verbose=true&includeMappings=true":
     { file: `${PIPELINE}/jobs/load_dgda.py`, needle: '"OCL_BASE_URL", "https://api.tr.ocl.dghs.gov.bd"' },
   "https://rxnav.nlm.nih.gov/REST/rxcui/{c}/allProperties.json?prop=codes":

@@ -9,7 +9,8 @@ const json = (v: unknown) => JSON.stringify(v, null, 2);
 
 /** §5.6.3 item 6: the source rows, in this order, by the code systems each source gives. */
 const SOURCE_ROWS: [string, string[]][] = [
-  [P1C_COPY.sources.rxnav, ["RXCUI", "SNOMEDCT"]], [P1C_COPY.sources.who, ["ATC"]], [SHARED_WORDS.drugbank, ["DRUGBANK"]],
+  [P1C_COPY.sources.rxnav, ["RXCUI"]], [P1C_COPY.sources.who, ["ATC"]], [SHARED_WORDS.drugbank, ["DRUGBANK"]],
+  [SHARED_WORDS.snomed, ["SNOMEDCT"]], // D79: its own row, as its links open NHS England's SNOMED CT browser
   [SHARED_WORDS.icd11, ["ICD11_XM"]], [SHARED_WORDS.ddinter, ["DDINTER"]],
 ];
 type SourceRow = { label: string; links: { code: string; source: Source }[] };

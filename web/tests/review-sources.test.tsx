@@ -17,7 +17,7 @@ const SRC: Record<string, (c: string) => Source> = {
   RXCUI: (c) => ({ url: `https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&searchTerm=${c}`, label: "RxNav", fetchedAt: FETCHED }),
   ATC: (c) => ({ url: `https://atcddd.fhi.no/atc_ddd_index/?code=${c}&showdescription=no`, label: "WHO ATC/DDD Index", fetchedAt: FETCHED }),
   DRUGBANK: (c) => ({ url: `https://go.drugbank.com/drugs/${c}`, label: "DrugBank", fetchedAt: FETCHED }),
-  SNOMEDCT: (c) => ({ url: `https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&searchTerm=${c}`, label: "RxNav (SNOMED CT search)", fetchedAt: FETCHED }),
+  SNOMEDCT: (c) => ({ url: `https://termbrowser.nhs.uk/?perspective=full&conceptId1=${c}`, label: "SNOMED CT Browser (NHS England)", fetchedAt: FETCHED }),
   ICD11_XM: (c) => ({ url: `https://tr.ocl.dghs.gov.bd/#/orgs/MoHFW/sources/ICD-11-MMS/concepts/${c}/`, label: "ICD-11 code list (OCL)", fetchedAt: FETCHED }),
   DDINTER: (c) => ({ url: `https://ddinter2.scbdd.com/server/drug-detail/${c}/`, label: "DDInter 2.0", fetchedAt: FETCHED }),
 };
@@ -40,7 +40,8 @@ describe("source links on the desk (§5.6.6, §11.2)", () => {
     expect(html).toContain('href="https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&amp;searchTerm=161"');
     expect(html).toContain('href="https://atcddd.fhi.no/atc_ddd_index/?code=N02BE01&amp;showdescription=no"');
     expect(html).toContain('href="https://go.drugbank.com/drugs/DB00316"');
-    expect(html).toContain('href="https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&amp;searchTerm=387517004"');
+    expect(html).toContain('href="https://termbrowser.nhs.uk/?perspective=full&amp;conceptId1=387517004"');
+    expect(html).not.toContain("searchBy=SNOMEDCT");
     expect(html).toContain(`DDInter14<span class="code-meta">drugbank, 1.0, systemic</span></span> ${link("https://ddinter2.scbdd.com/server/drug-detail/DDInter14/", "DDInter 2.0")} fetched on 12/10/2026`);
   });
 
@@ -52,14 +53,18 @@ describe("source links on the desk (§5.6.6, §11.2)", () => {
   it("the evidence drawer's Sources: one row per source the record uses, with codes and dates", () => {
     const html = r(<EvidenceContent item={item} />);
     expect(html).toContain("<h5>Sources</h5><p class=\"dr-note\">Where each value came from. Links open the source&#x27;s own page.</p>");
-    for (const label of ["DGDA register (OCL)", "RxNav", "WHO ATC/DDD Index", "DrugBank", "ICD-11", "DDInter 2.0"])
+    for (const label of ["DGDA register (OCL)", "RxNav", "WHO ATC/DDD Index", "DrugBank", "SNOMED CT", "ICD-11", "DDInter 2.0"])
       expect(html).toContain(`<dt>${label}</dt>`);
     // The dd stacks its children (.dr-dl dd is a column flex), so each code is one wrapper element holding its code, its
     // link and its date; a bare <br /> or loose text would stack as separate fragments.
     const rxnav = `<span class="mono">161</span> ${link("https://mor.nlm.nih.gov/RxNav/search?searchBy=RXCUI&amp;searchTerm=161", "RxNav")} fetched on 12/10/2026`;
-    const snomed = `<span class="mono">387517004</span> ${link("https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&amp;searchTerm=387517004", "RxNav (SNOMED CT search)")} fetched on 12/10/2026`;
-    const snomed2 = `<span class="mono">90332006</span> ${link("https://mor.nlm.nih.gov/RxNav/search?searchBy=SNOMEDCT&amp;searchTerm=90332006", "RxNav (SNOMED CT search)")} fetched on 12/10/2026`;
-    expect(html).toContain(`<dt>RxNav</dt><dd><span>${rxnav}</span><span>${snomed}</span><span>${snomed2}</span></dd>`);
+    const snomed = `<span class="mono">387517004</span> ${link("https://termbrowser.nhs.uk/?perspective=full&amp;conceptId1=387517004", "SNOMED CT Browser (NHS England)")} fetched on 12/10/2026`;
+    const snomed2 = `<span class="mono">90332006</span> ${link("https://termbrowser.nhs.uk/?perspective=full&amp;conceptId1=90332006", "SNOMED CT Browser (NHS England)")} fetched on 12/10/2026`;
+    // D79: RxCUI alone under RxNav; SNOMED CT gets its own row, after DrugBank and before ICD-11
+    expect(html).toContain(`<dt>RxNav</dt><dd><span>${rxnav}</span></dd>`);
+    expect(html).toContain(`<dt>SNOMED CT</dt><dd><span>${snomed}</span><span>${snomed2}</span></dd>`);
+    expect(html.indexOf("<dt>DrugBank</dt>")).toBeLessThan(html.indexOf("<dt>SNOMED CT</dt>"));
+    expect(html.indexOf("<dt>SNOMED CT</dt>")).toBeLessThan(html.indexOf("<dt>ICD-11</dt>"));
     expect(html).toContain(`<dt>DGDA register (OCL)</dt><dd><span><span class="mono">${item.conceptId}</span> `);
     expect(html).not.toContain("<br/>");
   });
