@@ -199,7 +199,7 @@ Corrections:
      - Aspirin: "1 check warning, 5 pairs without text"
      - Simvastatin: "1 check warning, 4 pairs without text"
      - Chloramphenicol: "All checks OK"
-     - Domperidone: "No DDInter data"
+     - Domperidone: *(D80; was "No DDInter data")* "Domperidone not found in the interaction data source"
      - G Warfarin: "1 check warning, 1 pair without text"
      - G-Metformin: "1 check warning, 5 pairs without text"
      - Napa: "1 check warning, 6 pairs without text"
@@ -664,7 +664,7 @@ Header chips: the pill for the status, plus a second `pending` pill ("Not yet re
 | `warn` | Warnings | warn | any stage status other than `ok` | "No records have a check warning." |
 | `issue` | Issue reported | flag | `issue` | "No records with an issue reported." |
 | `approved` | Approved | seal | `approved` | "No records are approved yet." |
-| `nodata` | No DDInter data | void square (`.nd-ico`) | any ingredient with `coverage = none` | "No records without DDInter data." |
+| `nodata` | *(D80; was "No DDInter data")* Not in interaction data | void square (`.nd-ico`) | any ingredient with `coverage = none` | *(D80; was "No records without DDInter data.")* "No records with a substance missing from the interaction data source." |
 
 - Counts show on every filter (`.filter-n`, tabular).
 - The search matches trade name, clinical display name, generic content, DAR number, company, ingredient names and BDS ids, as a case-insensitive substring. No match: `No records match “{q}”.`
@@ -683,7 +683,7 @@ Header chips: the pill for the status, plus a second `pending` pill ("Not yet re
 | 1 | The last commit for this record was refused before saving (`netErr`, `saved: "no"`) | "Decision not saved" (`rec-hint--warn`) |
 | 1b | The last commit for this record is unconfirmed (`netErr`, `saved: "unknown"`) | "Decision not confirmed" (`rec-hint--warn`) |
 | 2 | The open record is stale (§5.11) | "Changed since you opened it" (`--warn`) |
-| 3 | Any ingredient has coverage `none` | "No DDInter data" (`--nodata`) |
+| 3 | Any ingredient has coverage `none` | *(D80; was "No DDInter data")* the substance(s), from `hint.noDataNames`: "{name} not found in the interaction data source"; two: "{a} and {b} not found in the interaction data source"; three or more: "{n} substances not found in the interaction data source"; no name (not expected): "Substance not found in the interaction data source". Names are trimmed and deduplicated. The hint never names the interaction source (`--nodata`) |
 | 3b | Any ingredient has coverage `not_run` | "DDInter not run yet" (`--warn`) |
 | 4 | f > 0 failed stages | "{f} check failed" or "{f} checks failed" (`--warn`) |
 | 5 | w > 0 warning stages | "{w} check warning[s]", plus ", {p} pair[s] without text" when the DDInter stage lists p > 0 text-missing pairs (`--warn`) |
@@ -2523,7 +2523,8 @@ GET /v1/review/batches
 GET /v1/review/batches/{b}/items?show=all|needs|warn|issue|approved|nodata&q=&page=0&size=100
 → { batchId, total, filterCounts: { all, needs, warn, issue, approved, nodata },
     items: [ { index, conceptId, tradeName, clinicalDisplayName, displayStatus,
-               hint: { failed, warnings, pairsWithoutText, noData },
+               hint: { failed, warnings, pairsWithoutText, noData, notRun,
+                       noDataNames },   // D80: the substances with coverage none, distinct, in ingredient order; [] unless noData
                version: { extractedAt, lastDecisionId } } ] }            // ordered by concept_id (DAR first)
 
 GET /v1/review/batches/{b}/versions
@@ -4139,3 +4140,4 @@ P1A may ship as its own release: it changes the shared layout, security and the 
 | D77 | *(PO 09/11/2026, engineers' and QA review)* Three fixes. (1) The DDInter stage keeps a pair's interaction id when DDInter lists the pair but its page is empty (`Interaction None`, `Management -`), so the pair keeps its link and still reads as text missing (`text_missing`, "DDInter text not found"); a one-off job `bddrug-link-pairs` (`stages/ddinter.py` `link_empty_pairs`) stores the ids of pairs stored before, writing only `ddinter_pair.interaction_id`, which neither an approval view (§8.3.1) nor a pair's review content (§7.7) covers, so no review is reset and no batch is re-run; a pair whose page has a text now is left for the next pipeline run. (2) An `ICD11_XM` code links to its concept in DGDA's ICD-11 list on OCL, "ICD-11 code list (OCL)", not the WHO browser home (§5.6.6; resolves §13.1 Q9 for ICD-11). (3) On the desk, a combination record's pairs are grouped by partner substance (§5.6.2). QA guide 1.8.0. | §5.6.2, §5.6.6, §7.11 |
 | D78 | *(PO 11/11/2026)* Reviewers see both DDInter texts. On the desk record (§5.6.2) and the senior pair row (§5.17.2), every pair with any text shows the interaction description and the management text, each labelled and in full; a missing one says "DDInter 2.0 gives no … text for this pair." (placeholders count as missing), and neither ever stands in for the other. Public pages are unchanged (management first; the checker also shows the description, D64). | §5.6.2, §5.17.2 |
 | D79 | *(PO 03/12/2026, engineers' review)* A SNOMED CT code links to its concept in NHS England's SNOMED CT browser, `https://termbrowser.nhs.uk/?perspective=full&conceptId1={c}`, "SNOMED CT Browser (NHS England)", not RxNav's SNOMED CT search, which opened the first of several RxNorm concepts (395939008: clavulanic acid 21216, with no products) under RxNav's "might not be clinically significant" warning. No login; a cookie notice and a licence agreement come first. The evidence drawer gets a "SNOMED CT" row (§5.6.3). Resolves §13.1 Q9 for SNOMED CT. QA guide 1.9.0. | §5.6.3, §5.6.6, §7.11 |
+| D80 | *(PO 07/12/2026)* The desk row hint for a record with a substance that has no interaction data names it and does not name the source: "{name} not found in the interaction data source" (two names joined with "and", three or more counted as "{n} substances"), was "No DDInter data". The filter reads "Not in interaction data". The items endpoint's `hint` carries `noDataNames` (§7.3). No data is still never shown as safe: pairs with such a substance stay "not checked". Desk only; public pages, the checker and the QA API are unchanged. | §5.3, §5.4, §7.3 |

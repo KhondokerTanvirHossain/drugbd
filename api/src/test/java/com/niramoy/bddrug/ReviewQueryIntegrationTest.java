@@ -140,6 +140,8 @@ class ReviewQueryIntegrationTest {
             .jsonPath("$.data.items[0].tradeName").isEqualTo("Ecosprin")
             .jsonPath("$.data.items[0].clinicalDisplayName").isEqualTo("Aspirin 75 mg tablet")
             .jsonPath("$.data.items[2].hint.noData").isEqualTo(true)
+            .jsonPath("$.data.items[2].hint.noDataNames").isEqualTo(List.of("Domperidone"))   // D80
+            .jsonPath("$.data.items[0].hint.noDataNames").isEqualTo(List.of())
             .jsonPath("$.data.items[2].hint.warnings").isEqualTo(1)
             .jsonPath("$.data.items[4].hint.notRun").isEqualTo(true)
             .jsonPath("$.data.items[5].hint.pairsWithoutText").isEqualTo(2)

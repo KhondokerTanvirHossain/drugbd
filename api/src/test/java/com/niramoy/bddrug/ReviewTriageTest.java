@@ -73,6 +73,17 @@ class ReviewTriageTest {
             .isEqualTo(new Hint(2, 1, 3, false, false));
     }
 
+    /** D80: the hint names the no-data substances, and names nothing when no coverage is none. */
+    @Test void theHintNamesTheSubstancesWithNoData() {
+        Facts two = new Facts("pending", stages("warn"), 0, List.of("none", "full", "none"), List.of("Thiamine", "Riboflavin"));
+        assertThat(ReviewTriage.hint(two)).isEqualTo(new Hint(0, 1, 0, true, false, List.of("Thiamine", "Riboflavin")));
+        Facts covered = new Facts("pending", stages("ok"), 0, List.of("full"), List.of("Stale"));
+        assertThat(ReviewTriage.hint(covered).noDataNames()).as("names only when a coverage is none").isEmpty();
+        Facts noNames = new Facts("pending", stages("warn"), 0, List.of("none"), null);
+        assertThat(ReviewTriage.hint(noNames)).isEqualTo(new Hint(0, 1, 0, true, false, List.of()));
+        assertThat(ReviewTriage.hint(pending("warn", 0, "none")).noDataNames()).isEmpty();
+    }
+
     @Test void aStageWithNoResultCountsAsFailedNeverAllOk() {
         // Same rule as hasWarning, the Failed row in "Automated checks" and DecisionGuard step 5: a missing stage blocks.
         assertThat(ReviewTriage.hint(new Facts("pending", Map.of("dgda", "ok"), 0, List.of())))

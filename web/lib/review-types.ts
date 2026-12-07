@@ -26,7 +26,8 @@ export const STAGE_KEYS: readonly StageKey[] = ["dgda", "substances", "clinical"
 export type Version = { extractedAt: string | null; lastDecisionId: number | null };
 export const sameVersion = (a: Version, b: Version) => a.extractedAt === b.extractedAt && a.lastDecisionId === b.lastDecisionId;
 
-export type ItemHint = { failed: number; warnings: number; pairsWithoutText: number; noData: boolean; notRun: boolean };
+/** D80: `noDataNames` names the substances with no interaction data (empty unless `noData`). */
+export type ItemHint = { failed: number; warnings: number; pairsWithoutText: number; noData: boolean; notRun: boolean; noDataNames: string[] };
 export type ReviewBatchSummary = {
   batchId: string; status: "in_review" | "approved" | "rejected"; runAt: string; itemCount: number;
   counts: { approved: number; issue: number; needsReview: number; engineerChecked: number; backInReview: number; noData: number; warnings: number };
