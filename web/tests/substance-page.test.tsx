@@ -112,13 +112,13 @@ describe("/substances/[id] (§6.6)", () => {
   it("no data: the hatch block and no pair list; not run: NOT_RUN and never the no-data sentence", async () => {
     getPublicSubstance.mockResolvedValue({ ok: true, data: { ...WARFARIN, coverage: { coverage: "none", note: "" }, entries: [] } });
     const none = await render();
-    expect(none).toContain("No interaction data in DDInter for this substance. This does not mean it is safe to combine.");
+    expect(none).toContain("This substance was not found in the interaction data source. This does not mean it is safe to combine.");
     expect(none).not.toContain("Drug–drug interactions");
     expect(getSubstanceInteractions).not.toHaveBeenCalled();
     getPublicSubstance.mockResolvedValue({ ok: true, data: { ...WARFARIN, coverage: { coverage: "not_run", note: "" }, entries: [] } });
     const nr = await render();
     expect(nr).toContain("Not checked yet: DDInter mapping has not run");
-    expect(nr).not.toContain("No interaction data in DDInter for this substance");
+    expect(nr).not.toContain("This substance was not found in the interaction data source");
   });
 
   it("a substance that is not public is the stub; unknown is not found", async () => {

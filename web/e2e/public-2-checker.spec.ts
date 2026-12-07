@@ -37,7 +37,7 @@ test("keyboard: add three medicines, each announced; the summary sentence; Major
   await expect(page.getByRole("heading", { name: /^Major, 1 pair$/ })).toBeVisible();
   await expect(page.locator(".nodata-block.hatch")).toHaveCount(1);
   // The legend (Board P, §6.7.3 item 8) repeats the sentence; this one is the block's own.
-  await expect(page.locator(".nodata-block.hatch").getByText("No interaction data in DDInter for this substance. This does not mean it is safe to combine.")).toBeVisible();
+  await expect(page.locator(".nodata-block.hatch").getByText("This substance was not found in the interaction data source. This does not mean it is safe to combine.")).toBeVisible();
   await expect(page.getByText("From DDInter 2.0", { exact: true }).first()).toBeVisible();
 });
 

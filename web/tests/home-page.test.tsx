@@ -60,7 +60,7 @@ describe("landing (§6.1, Board P section 1)", () => {
     const html = await render();
     for (const t of ["One record, three kinds of work", "How a record becomes trustworthy", "Three promises",
       "For partners: the same records, by API", "Unknown severity is never called low risk"]) expect(html).toContain(t);
-    expect(html).toContain("No interaction data in DDInter for this substance. This does not mean it is safe to combine.");
+    expect(html).toContain("This substance was not found in the interaction data source. This does not mean it is safe to combine.");
     expect(html).toContain('href="/partners">Request partner access</a>');
     expect(html).toContain("Sign in first. Access is granted by the IntelliDrugs team.");
   });

@@ -6,7 +6,7 @@
 import { PAGE_ERROR } from "./page-error-copy";
 
 // ---- §3.6 fixed safety strings ----
-export const NO_DATA_SENTENCE = "No interaction data in DDInter for this substance. This does not mean it is safe to combine.";
+export const NO_DATA_SENTENCE = "This substance was not found in the interaction data source. This does not mean it is safe to combine.";
 export const NOT_REVIEWED = "Not yet reviewed by a pharmacist";
 export const APPROVED = "Approved by a pharmacist";
 export const BACK_IN_REVIEW = "Back in review";
@@ -887,13 +887,13 @@ export const NEW_COPY: Record<NewCopyState, Record<string, string>> = {
     dataFoundNoRoute: "Interaction data found: {ids}, route assumed",
     routeAssumedSuffix: ", route assumed",
     allEntries: "All DDInter entries for {name}: {ids}, {total} drug pairs.",
-    noRouteEntry: "No DDInter entry for this product's route ({route}). Its pairs are not checked.",
-    noRouteEntryNoRoute: "No DDInter entry fits this product, which has no route on record. Its pairs are not checked.",
+    noRouteEntry: "Not found in the interaction data source for this product's route ({route}). Its pairs are not checked.",
+    noRouteEntryNoRoute: "Not found in the interaction data source for this product, which has no route on record. Its pairs are not checked.",
     checkedAgainst: "{substance} is checked against {id} {ddinterName} ({route}).",
     assumedStatement: "Route assumed: this product's route is {route} and DDInter has no {route} entry for {substance}, so the systemic entry {id} is used.",
     mappingChecked: "Checked against {id} ({route})",
-    notCheckedNoRoute: "Not checked: {brand}'s route is {route} and DDInter has no entry for {substance} on that route.",
-    notCheckedNoRouteNoRoute: "Not checked: {brand} has no route on record and DDInter has no systemic entry for {substance}.",
+    notCheckedNoRoute: "Not checked: {substance} was not found in the interaction data source for {brand}'s route ({route}).",
+    notCheckedNoRouteNoRoute: "Not checked: {substance} was not found in the interaction data source for {brand}, which has no route on record.",
     notCheckedUnmapped: "Not checked: {ingredient} in {brand} has no substance mapping yet.",
     notCheckedSameProduct: "Not checked: {a} + {b} are ingredients of this product.",
   },

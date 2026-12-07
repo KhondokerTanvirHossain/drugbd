@@ -62,7 +62,7 @@ const SPEC_ROWS = [
 
 describe("§3.6 fixed safety strings", () => {
   it.each([
-    ["NO_DATA_SENTENCE", "No interaction data in DDInter for this substance. This does not mean it is safe to combine."],
+    ["NO_DATA_SENTENCE", "This substance was not found in the interaction data source. This does not mean it is safe to combine."],
     ["NOT_REVIEWED", "Not yet reviewed by a pharmacist"],
     ["APPROVED", "Approved by a pharmacist"],
     ["BACK_IN_REVIEW", "Back in review"],
@@ -256,6 +256,7 @@ describe("no paraphrase or retyping of the safety sentences", () => {
   it.each([
     [/\bno interactions\b/i, "no interactions"],
     [/No interaction data in DDInter/, "a NO_DATA_SENTENCE paraphrase"],
+    [/not found in the interaction data source\. This does not mean/i, "a NO_DATA_SENTENCE retyping (D81)"],
     [/low risk/i, "low risk outside the UNKNOWN_PAIR lines"],
     [/rv--approved[^>]*>[^<]*no data/i, "no data in green markup"],
   ])("no source file contains %s (%s)", (pattern) => {
