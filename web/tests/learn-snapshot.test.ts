@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { notFoundText } from "@/components/review/desk/row-hint";
 import {
   P, PILOT_IDS, PILOT_SNAPSHOT as S, actionCounts, codeCount, entryName, severityCounts, substanceNamed, type PilotId,
 } from "@/content/learn/pilot-snapshot";
@@ -160,7 +161,8 @@ describe("the §1.6 counts the snapshot must give", () => {
   it("the row hints of item 7", () => {
     const hint = (id: PilotId) => {
       const w = S.warnings[id];
-      if (w.noData) return "No DDInter data";
+      // D80: the hint names the product's substances with coverage none
+      if (w.noData) return notFoundText(Object.values(S.substances).filter((s) => s.product === id && s.coverage === "none").map((s) => s.name));
       if (w.status === "ok") return "All checks OK";
       const n = w.textMissing.length;
       return `1 check warning, ${n} ${n === 1 ? "pair" : "pairs"} without text`;
@@ -170,7 +172,7 @@ describe("the §1.6 counts the snapshot must give", () => {
       Aspirin: "1 check warning, 5 pairs without text",
       Simvastatin: "1 check warning, 4 pairs without text",
       Chloramphenicol: "All checks OK",
-      Domperidone: "No DDInter data",
+      Domperidone: "Domperidone not found in the interaction data source",
       "G Warfarin": "1 check warning, 1 pair without text",
       "G-Metformin": "1 check warning, 5 pairs without text",
       Napa: "1 check warning, 6 pairs without text",

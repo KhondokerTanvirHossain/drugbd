@@ -227,10 +227,11 @@ export function pilotRows(): ItemRow[] {
   return PILOT.map((p, i) => {
     const pairs = p.ddinter.note ? p.ddinter.note.split("; ").filter((t) => t.startsWith("DDInter text not found for ")).length : 0;
     const noData = p.ingredients.some((g) => g.coverage === "none");
+    const noDataNames = p.ingredients.filter((g) => g.coverage === "none").map((g) => g.name);
     return {
       index: i + 1, conceptId: p.conceptId, tradeName: p.tradeName, clinicalDisplayName: p.clinical.displayName,
       displayStatus: "pending" as const,
-      hint: { failed: 0, warnings: p.ddinter.status === "warn" ? 1 : 0, pairsWithoutText: pairs, noData, notRun: false },
+      hint: { failed: 0, warnings: p.ddinter.status === "warn" ? 1 : 0, pairsWithoutText: pairs, noData, notRun: false, noDataNames },
       version: { extractedAt: p.extractedAt, lastDecisionId: null },
     };
   });

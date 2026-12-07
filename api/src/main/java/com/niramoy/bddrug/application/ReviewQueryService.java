@@ -66,8 +66,12 @@ public class ReviewQueryService {
                 if ("ddinter".equals(s.stage())) pairs = textMissing(s.evidence()).size();
             }
             List<String> coverages = f.ingredients().stream().filter(g -> g.bdsId() != null).map(ReviewQueryPort.IngredientFact::coverage).toList();
+            // D80: the row hint names each substance with no interaction data, once, in ingredient order
+            List<String> noDataNames = f.ingredients().stream()
+                .filter(g -> g.bdsId() != null && "none".equals(g.coverage()) && g.name() != null && !g.name().isBlank())
+                .map(ReviewQueryPort.IngredientFact::name).distinct().toList();
             Long last = f.decisions().stream().map(ReviewDecision::id).max(Long::compare).orElse(null);
-            out.add(new Assessed(i + 1, f, status, new ReviewTriage.Facts(status, stages, pairs, coverages), new Version(f.extractedAt(), last)));
+            out.add(new Assessed(i + 1, f, status, new ReviewTriage.Facts(status, stages, pairs, coverages, noDataNames), new Version(f.extractedAt(), last)));
         }
         return out;
     }

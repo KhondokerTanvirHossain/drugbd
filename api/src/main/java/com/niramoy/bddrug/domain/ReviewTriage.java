@@ -15,10 +15,28 @@ public final class ReviewTriage {
     /**
      * {@code stages} maps a stage to its status (a stage with no result is absent); {@code pairsWithoutText} is the
      * DDInter stage's {@code evidence.text_missing} count; {@code coverages} holds one of full, none, not_run per mapped
-     * ingredient (an ingredient with no substance is left out: it is unmapped, not "not run").
+     * ingredient (an ingredient with no substance is left out: it is unmapped, not "not run"). {@code noDataNames} (D80)
+     * names the substances whose coverage is none, distinct, in ingredient order.
      */
-    public record Facts(String displayStatus, Map<String, String> stages, int pairsWithoutText, List<String> coverages) {}
-    public record Hint(int failed, int warnings, int pairsWithoutText, boolean noData, boolean notRun) {}
+    public record Facts(String displayStatus, Map<String, String> stages, int pairsWithoutText, List<String> coverages,
+                        List<String> noDataNames) {
+        public Facts {
+            noDataNames = noDataNames == null ? List.of() : List.copyOf(noDataNames);
+        }
+        /** Facts with no names for the no-data substances (the counts and filters never need them). */
+        public Facts(String displayStatus, Map<String, String> stages, int pairsWithoutText, List<String> coverages) {
+            this(displayStatus, stages, pairsWithoutText, coverages, List.of());
+        }
+    }
+    /** D80: {@code noDataNames} lets the row hint name the substances; it is empty whenever {@code noData} is false. */
+    public record Hint(int failed, int warnings, int pairsWithoutText, boolean noData, boolean notRun, List<String> noDataNames) {
+        public Hint {
+            noDataNames = noDataNames == null ? List.of() : List.copyOf(noDataNames);
+        }
+        public Hint(int failed, int warnings, int pairsWithoutText, boolean noData, boolean notRun) {
+            this(failed, warnings, pairsWithoutText, noData, notRun, List.of());
+        }
+    }
 
     public static boolean needsReview(String displayStatus) {
         return ApprovalRule.PENDING.equals(displayStatus) || ApprovalRule.BACK_IN_REVIEW.equals(displayStatus)
@@ -48,7 +66,9 @@ public final class ReviewTriage {
             if (status == null || "fail".equals(status)) failed++;      // no result blocks approval like a failure (§7.2 step 5)
             else if ("warn".equals(status)) warnings++;
         }
-        return new Hint(failed, warnings, f.pairsWithoutText(), f.coverages().contains("none"), f.coverages().contains("not_run"));
+        boolean noData = f.coverages().contains("none");
+        return new Hint(failed, warnings, f.pairsWithoutText(), noData, f.coverages().contains("not_run"),
+            noData ? f.noDataNames() : List.of());
     }
 
     public static Map<String, Integer> filterCounts(List<Facts> all) {
