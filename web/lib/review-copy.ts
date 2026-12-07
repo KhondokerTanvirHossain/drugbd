@@ -71,7 +71,7 @@ export const DESK = {
   hidePair: "Hide the pair", showPair: "Show the pair", hidePairs: "Hide the {n} pairs", showPairs: "Show the {n} pairs",
   interactionsTitle: "Interactions",
   interactionsSub: "From DDInter 2.0, by substance",
-  noDataLine: "Drug, disease and food interactions: no data in DDInter 2.0.",
+  noDataLine: "Drug, disease and food interactions: not found in the interaction data source.",
   notCheckedWithBatch: "Not checked, {k} pairs with this batch:",
   severityGroup: "Drug pairs in DDInter 2.0 by severity",
   totals: "{total} drug pairs in total. {d} drug and disease {dWord}, {f} drug and food {fWord}.",

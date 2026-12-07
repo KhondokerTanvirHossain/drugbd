@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup as r } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Interactions from "@/components/review/detail/Interactions";
-import { NO_DATA_SENTENCE, NOT_RUN } from "@/lib/copy";
+import { NO_DATA_SENTENCE, NO_DATA_SENTENCE_PLURAL, NOT_RUN } from "@/lib/copy";
 import type { BatchPairs, IngredientSummary, OtherPair, OtherPairs, OtherPartner, ReviewItem } from "@/lib/review-types";
 import { pilotItem } from "./fixtures/pilot";
 
@@ -61,7 +61,7 @@ describe("no data, no entry for the route, not run, unmapped (§5.6.1, D46)", ()
     const html = r(<Interactions item={item} />);
     expect(html).toContain('<div class="nodata-block hatch" role="note">');
     expect(html).toContain(NO_DATA_SENTENCE);
-    expect(html).toContain("Drug, disease and food interactions: no data in DDInter 2.0.");
+    expect(html).toContain("Drug, disease and food interactions: not found in the interaction data source.");
     expect(html).toContain("Not checked, 2 pairs with this batch:");
     expect(html).toContain('<span class="sev sev--nodata">Domperidone + Warfarin</span>');
     expect(html).not.toContain("With other medicines");
@@ -76,10 +76,10 @@ describe("no data, no entry for the route, not run, unmapped (§5.6.1, D46)", ()
   it("entries but none for the route: plain text, no count, no hatch", () => {
     const ing = { ...g, ddinter: { chosen: [], entries: g.ddinter.entries.map((e) => ({ ...e, routeScope: "otic" })) } };
     const html = r(<Interactions item={one(ing, "ophthalmic")} />);
-    expect(html).toContain("No DDInter entry for this product&#x27;s route (ophthalmic). Its pairs are not checked.");
+    expect(html).toContain("Not found in the interaction data source for this product&#x27;s route (ophthalmic). Its pairs are not checked.");
     expect(html).not.toContain("drug pairs in total");
     expect(html).not.toMatch(/hatch|sev--nodata/);
-    expect(r(<Interactions item={one(ing, null)} />)).toContain("No DDInter entry fits this product, which has no route on record. Its pairs are not checked.");
+    expect(r(<Interactions item={one(ing, null)} />)).toContain("Not found in the interaction data source for this product, which has no route on record. Its pairs are not checked.");
   });
 
   it("not run: the NOT_RUN line, never the no-data sentence or the hatch", () => {
@@ -166,11 +166,22 @@ describe("the batch block (§5.6.2)", () => {
     expect(text).toContain("Action in DDInter: unknown. DDInter 2.0 has no interaction or management text for this pair. A pair whose severity is not classified by DDInter is never treated as low risk.");
   });
 
+  it("two or more no-data substances on one line take the plural sentence (D81)", () => {
+    const two = { ...bp, notChecked: [
+      { substance: "Warfarin", partnerSubstance: "Domperidone", partners: partners(["Domperidone", 5]), reason: "no_data" as const, side: "partner" as const, route: "systemic" },
+      { substance: "Warfarin", partnerSubstance: "Thiamine", partners: partners(["Berin", 14]), reason: "no_data" as const, side: "partner" as const, route: "systemic" },
+    ] };
+    const t2 = strip(r(<Interactions item={pilotItem("g-warfarin", { batchPairs: two })} />));
+    expect(t2).toContain(`Not checked. Domperidone, Thiamine: ${NO_DATA_SENTENCE_PLURAL}`);
+    expect(t2).not.toContain(NO_DATA_SENTENCE);
+  });
+
   it("no-data pairs are the hatched block; the other reasons are plain lines naming the brand", () => {
     expect(text).toContain(`Not checked. Domperidone: ${NO_DATA_SENTENCE}`);
+    expect(text).not.toContain(NO_DATA_SENTENCE_PLURAL);
     expect(html).toContain('<span class="sev sev--nodata">Warfarin + Domperidone</span>');
     expect(text).toContain("Not checked: Newmol in Newdrug has no substance mapping yet.");
-    expect(text).toContain("Not checked: Bactroban's route is nasal and DDInter has no entry for Mupirocin on that route.");
+    expect(text).toContain("Not checked: Mupirocin was not found in the interaction data source for Bactroban's route (nasal).");
     expect(text).toContain("Not checked: DDInter mapping has not run for Testmol in Testa.");
     expect(html.match(/sev--nodata/g)).toHaveLength(1);
   });
@@ -349,7 +360,7 @@ describe("P1C: In other batches (§5.6.2)", () => {
       expect(text).toContain("0 pairs found in DDInter 2.0. 2 pairs not checked.");
       for (const [sub, from] of [["Mupirocin", 1], ["Fusidic acid", 11]] as const) {
         for (let n = from; n < from + 3; n++)
-          expect(text).toContain(`Not checked: Brand ${n} (batch b-${n})'s route is nasal and DDInter has no entry for ${sub} on that route.`);
+          expect(text).toContain(`Not checked: ${sub} was not found in the interaction data source for Brand ${n} (batch b-${n})'s route (nasal).`);
         for (let n = from + 3; n < from + 5; n++) expect(text).not.toContain(`Brand ${n} (batch b-${n})'s route`);
         for (let n = from; n < from + 5; n++)
           expect(html).toContain(`<a href="/review/b-${n}/c${n}">Brand ${n} (batch <span class="mono">b-${n}</span>)</a>`);
@@ -361,8 +372,9 @@ describe("P1C: In other batches (§5.6.2)", () => {
       // each line keeps its own "and 4 more." (7 − 3 shown) and its list's "and 2 more." (7 − 5 returned): never merged
       expect(text.match(/and 4 more\./g)).toHaveLength(2);
       expect(text.match(/and 2 more\./g)).toHaveLength(2);
-      expect(html.indexOf("Mupirocin on that route")).toBeLessThan(html.indexOf("<summary>5 of 7 medicines</summary>"));
-      expect(html.indexOf("<summary>5 of 7 medicines</summary>")).toBeLessThan(html.indexOf("Fusidic acid on that route"));
+      expect(html.indexOf("Mupirocin was not found")).toBeGreaterThan(-1);
+      expect(html.indexOf("Mupirocin was not found")).toBeLessThan(html.indexOf("<summary>5 of 7 medicines</summary>"));
+      expect(html.indexOf("<summary>5 of 7 medicines</summary>")).toBeLessThan(html.indexOf("Fusidic acid was not found"));
     }
   });
 

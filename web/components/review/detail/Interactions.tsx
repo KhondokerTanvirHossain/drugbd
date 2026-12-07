@@ -5,7 +5,7 @@ import PairCard, { type PairHeading } from "@/components/ui/PairCard";
 import PairReviewState from "@/components/ui/PairReviewState";
 import Severity from "@/components/ui/Severity";
 import { SourceOf } from "@/components/ui/SourceLink";
-import { DESK_NEW, FROM_DDINTER, NO_DATA_SENTENCE, NOT_RUN, P1C_COPY, fill } from "@/lib/copy";
+import { DESK_NEW, FROM_DDINTER, NO_DATA_SENTENCE, NO_DATA_SENTENCE_PLURAL, NOT_RUN, P1C_COPY, fill } from "@/lib/copy";
 import { strengthText } from "@/lib/relations";
 import { DESK, fillNodes, plural } from "@/lib/review-copy";
 import type {
@@ -263,7 +263,7 @@ function NoDataLines({ list }: { list: Line[] }) {
   const labels = [...new Set(list.map((n) => `${n.substance} + ${n.partnerSubstance}`))];
   return (
     <div className={s.nc}>
-      <p><b>{DESK.notCheckedLead}</b> {names.join(", ")}: {NO_DATA_SENTENCE}</p>
+      <p><b>{DESK.notCheckedLead}</b> {names.join(", ")}: {names.length > 1 ? NO_DATA_SENTENCE_PLURAL : NO_DATA_SENTENCE}</p>
       <div className={s.chipRow}>{labels.map((l) => <NoDataChip key={l} label={l} />)}</div>
     </div>
   );

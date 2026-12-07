@@ -172,8 +172,8 @@ describe("approved product (§6.5 item 6)", () => {
     getPublicProduct.mockResolvedValue({ ok: true, data: { ...NAPA, clinicalDrug: { ...NAPA.clinicalDrug!, ingredients: [{ ...item,
       summary: { ...item.summary!, coverage: { coverage: "none", note: "" }, ddinter: { chosen: [], entries: [] } } }] } } });
     const html = await renderProduct();
-    expect(html).toContain("No interaction data in DDInter for this substance. This does not mean it is safe to combine.");
-    expect(html).toContain("Drug, disease and food interactions: no data in DDInter 2.0.");
+    expect(html).toContain("This substance was not found in the interaction data source. This does not mean it is safe to combine.");
+    expect(html).toContain("Drug, disease and food interactions: not found in the interaction data source.");
     expect(html).not.toMatch(/\b0 drug–drug pairs/);
   });
 
@@ -190,7 +190,7 @@ describe("approved product (§6.5 item 6)", () => {
     const none = { ...eye, summary: { ...eye.summary, ddinter: { ...eye.summary.ddinter, chosen: [] } } };
     getPublicProduct.mockResolvedValue({ ok: true, data: { ...NAPA, clinicalDrug: { ...NAPA.clinicalDrug!, route: "otic", ingredients: [none] } } });
     const nr = await renderProduct();
-    expect(nr).toContain("No DDInter entry for this product&#x27;s route (otic). Its pairs are not checked.");
+    expect(nr).toContain("Not found in the interaction data source for this product&#x27;s route (otic). Its pairs are not checked.");
     expect(nr).not.toContain("sev--nodata");
   });
 
@@ -209,7 +209,7 @@ describe("approved product (§6.5 item 6)", () => {
     expect(html).toContain("Acetaminophen with Amlodipine (pair not yet reviewed by a senior pharmacist) and Acetylsalicylic acid (pair reviewed by a senior pharmacist on 15/10/2026).");
     expect(html).toContain("DDInter 2.0 lists these pairs with action &quot;unknown&quot; and no text. They are not treated as low risk.");
     expect(html).toContain("Not checked: Acetaminophen + Domperidone, in 1 approved brand");
-    expect(html).toContain("Not checked: Otimol&#x27;s route is systemic and DDInter has no entry for Oticmol on that route.");
+    expect(html).toContain("Not checked: Oticmol was not found in the interaction data source for Otimol&#x27;s route (systemic).");
     expect(html).not.toContain("No interaction listed in DDInter 2.0");
   });
 
@@ -272,7 +272,7 @@ describe("approved product (§6.5 item 6)", () => {
     getProductInteractions.mockResolvedValue({ ok: true, data: { conceptId: NAPA.conceptId, page: 0, totalPartners: 1, partners: [],
       notChecked: [line("Warfarin", "no_route", "ophthalmic")] } });
     const noRoute = await renderProduct();
-    expect(noRoute).toContain("Not checked: Napa&#x27;s route is ophthalmic and DDInter has no entry for Acetaminophen on that route.");
+    expect(noRoute).toContain("Not checked: Acetaminophen was not found in the interaction data source for Napa&#x27;s route (ophthalmic).");
     expect(noRoute).not.toContain("No other approved medicine has an interaction");
   });
 

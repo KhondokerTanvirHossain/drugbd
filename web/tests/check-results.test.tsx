@@ -78,7 +78,7 @@ describe("checker results (§6.7.3)", () => {
 
   it("3. one hatch block per product and no-data substance, with its not-checked chips", () => {
     expect(html.match(/class="nodata-block hatch"/g)).toHaveLength(1);
-    expect(html).toContain("No interaction data in DDInter for this substance. This does not mean it is safe to combine.");
+    expect(html).toContain("This substance was not found in the interaction data source. This does not mean it is safe to combine.");
     expect(html).toContain('<span class="sev sev--nodata">Domperidone + G Warfarin</span>');
     expect(html).toContain('<span class="sev sev--nodata">Domperidone + Aspirin</span>');
   });
@@ -109,12 +109,12 @@ describe("checker results (§6.7.3)", () => {
       { a: s("AMC", "Moxaclav", "Amoxicillin", "BDS-8"), b: s("AMC", "Moxaclav", "Clavulanic acid", "BDS-9"), reason: "same_product", side: "a" },
       { a: W, b: s("UNM", "Newdrug", "Newmol", null, null), reason: "unmapped", side: "b" },
       { a: W, b: s("NR", "Newrun", "Newrunmol", "BDS-6", null), reason: "not_run", side: "b" }] }} />);
-    expect(other).toContain("Not checked: Otimol has no route on record and DDInter has no systemic entry for Oticmol.");
+    expect(other).toContain("Not checked: Oticmol was not found in the interaction data source for Otimol, which has no route on record.");
     expect(other).toContain("Not checked: Amoxicillin + Clavulanic acid are in the same product, Moxaclav. Pairs inside one product are not checked.");
     expect(other).toContain("Not checked: Newmol in Newdrug has no substance mapping yet.");
     expect(other).toContain("Not checked: DDInter mapping has not run for Newrunmol in Newrun.");
     expect(other).not.toContain("nodata-block");
-    expect(other).not.toContain("No interaction data in DDInter for this substance");
+    expect(other).not.toContain("This substance was not found in the interaction data source");
   });
 
   it("the summary heading and the chips; a failed check names only the medicines", () => {

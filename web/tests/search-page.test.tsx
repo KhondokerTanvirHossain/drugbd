@@ -54,7 +54,7 @@ describe("/search (§6.3, Board P)", () => {
     searchMedicines.mockResolvedValue({ ok: true, data: none });
     const html = await render({ q: "domperidone" });
     expect(html).toContain('<span class="sev sev--nodata">No interaction data</span>');
-    expect(html).toContain("No interaction data in DDInter for this substance. This does not mean it is safe to combine.");
+    expect(html).toContain("This substance was not found in the interaction data source. This does not mean it is safe to combine.");
     expect(html).not.toContain("Matched <mark>");
     searchMedicines.mockResolvedValue({ ok: true, data: { ...none, substances: [{ ...none.substances[0], coverage: "not_run" as const }] } });
     const nr = await render({ q: "domperidone" });
