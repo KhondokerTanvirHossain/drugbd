@@ -63,6 +63,7 @@ const SPEC_ROWS = [
 describe("§3.6 fixed safety strings", () => {
   it.each([
     ["NO_DATA_SENTENCE", "This substance was not found in the interaction data source. This does not mean it is safe to combine."],
+    ["NO_DATA_SENTENCE_PLURAL", "These substances were not found in the interaction data source. This does not mean it is safe to combine."],
     ["NOT_REVIEWED", "Not yet reviewed by a pharmacist"],
     ["APPROVED", "Approved by a pharmacist"],
     ["BACK_IN_REVIEW", "Back in review"],

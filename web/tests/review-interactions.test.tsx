@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup as r } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Interactions from "@/components/review/detail/Interactions";
-import { NO_DATA_SENTENCE, NOT_RUN } from "@/lib/copy";
+import { NO_DATA_SENTENCE, NO_DATA_SENTENCE_PLURAL, NOT_RUN } from "@/lib/copy";
 import type { BatchPairs, IngredientSummary, OtherPair, OtherPairs, OtherPartner, ReviewItem } from "@/lib/review-types";
 import { pilotItem } from "./fixtures/pilot";
 
@@ -166,8 +166,19 @@ describe("the batch block (§5.6.2)", () => {
     expect(text).toContain("Action in DDInter: unknown. DDInter 2.0 has no interaction or management text for this pair. A pair whose severity is not classified by DDInter is never treated as low risk.");
   });
 
+  it("two or more no-data substances on one line take the plural sentence (D81)", () => {
+    const two = { ...bp, notChecked: [
+      { substance: "Warfarin", partnerSubstance: "Domperidone", partners: partners(["Domperidone", 5]), reason: "no_data" as const, side: "partner" as const, route: "systemic" },
+      { substance: "Warfarin", partnerSubstance: "Thiamine", partners: partners(["Berin", 14]), reason: "no_data" as const, side: "partner" as const, route: "systemic" },
+    ] };
+    const t2 = strip(r(<Interactions item={pilotItem("g-warfarin", { batchPairs: two })} />));
+    expect(t2).toContain(`Not checked. Domperidone, Thiamine: ${NO_DATA_SENTENCE_PLURAL}`);
+    expect(t2).not.toContain(NO_DATA_SENTENCE);
+  });
+
   it("no-data pairs are the hatched block; the other reasons are plain lines naming the brand", () => {
     expect(text).toContain(`Not checked. Domperidone: ${NO_DATA_SENTENCE}`);
+    expect(text).not.toContain(NO_DATA_SENTENCE_PLURAL);
     expect(html).toContain('<span class="sev sev--nodata">Warfarin + Domperidone</span>');
     expect(text).toContain("Not checked: Newmol in Newdrug has no substance mapping yet.");
     expect(text).toContain("Not checked: Mupirocin was not found in the interaction data source for Bactroban's route (nasal).");

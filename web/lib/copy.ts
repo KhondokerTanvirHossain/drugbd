@@ -7,6 +7,8 @@ import { PAGE_ERROR } from "./page-error-copy";
 
 // ---- §3.6 fixed safety strings ----
 export const NO_DATA_SENTENCE = "This substance was not found in the interaction data source. This does not mean it is safe to combine.";
+/** D81: the desk's not-checked line when it names two or more no-data substances. */
+export const NO_DATA_SENTENCE_PLURAL = "These substances were not found in the interaction data source. This does not mean it is safe to combine.";
 export const NOT_REVIEWED = "Not yet reviewed by a pharmacist";
 export const APPROVED = "Approved by a pharmacist";
 export const BACK_IN_REVIEW = "Back in review";
