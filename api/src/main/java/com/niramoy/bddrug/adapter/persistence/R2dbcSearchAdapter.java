@@ -34,8 +34,11 @@ public class R2dbcSearchAdapter implements SearchPort, NameIndexPort, SuggestPor
                    JOIN curated.brand_product_ingredient bpi ON bpi.concept_id = bp.concept_id
                    JOIN curated.substance_code x ON x.system = 'ICD11_XM' AND x.code = bpi.xm_code
                    GROUP BY x.bds_id)""";
+    /** A stored name, or (D82) the local name shown first, which DGDA's own names may not include. */
     static final String SUBSTANCE_MATCH = "(lower(s.preferred_name) LIKE :p" + ESC +
-        " OR EXISTS (SELECT 1 FROM curated.substance_name sn WHERE sn.bds_id = s.bds_id AND lower(sn.name) LIKE :p" + ESC + "))";
+        " OR EXISTS (SELECT 1 FROM curated.substance_name sn WHERE sn.bds_id = s.bds_id AND lower(sn.name) LIKE :p" + ESC + ")" +
+        " OR EXISTS (SELECT 1 FROM curated.substance_code lc JOIN curated.local_name ln ON ln.xm_code = lc.code" +
+        "  WHERE lc.bds_id = s.bds_id AND lc.system = 'ICD11_XM' AND lower(ln.local_name) LIKE :p" + ESC + "))";
     static final String SHITS = "shits AS (SELECT s.bds_id, s.preferred_name, ps.n, ps.a FROM curated.substance s " +
         "JOIN pubsub ps ON ps.bds_id = s.bds_id WHERE " + SUBSTANCE_MATCH + ")";
     static final String PRODUCT_MATCH = "(lower(bp.trade_name) LIKE :p" + ESC + " OR lower(bp.dar_number) LIKE :prefix" + ESC +
@@ -148,7 +151,7 @@ public class R2dbcSearchAdapter implements SearchPort, NameIndexPort, SuggestPor
                       " cd.display_name, CASE WHEN lower(bp.trade_name) LIKE :p" + ESC + " THEN 'trade_name'" +
                       " WHEN lower(bp.dar_number) LIKE :prefix" + ESC + " THEN 'dar'" +
                       " WHEN lower(bp.generic_content_raw) LIKE :p" + ESC + " THEN 'generic' ELSE 'substance' END AS matched_on," +
-                      " (SELECT s.preferred_name FROM curated.brand_product_ingredient bpi" +
+                      " (SELECT curated.display_name(s.bds_id, s.preferred_name) FROM curated.brand_product_ingredient bpi" +
                       "  JOIN curated.substance_code x ON x.system = 'ICD11_XM' AND x.code = bpi.xm_code" +
                       "  JOIN curated.substance s ON s.bds_id = x.bds_id WHERE bpi.concept_id = bp.concept_id AND " + SUBSTANCE_MATCH +
                       "  ORDER BY s.preferred_name LIMIT 1) AS via, " + ReviewSql.label("l") + " AS review" +

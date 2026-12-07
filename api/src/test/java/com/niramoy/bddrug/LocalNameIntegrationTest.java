@@ -39,13 +39,19 @@ class LocalNameIntegrationTest {
             s.execute("""
                 INSERT INTO curated.local_name (xm_code, icd11_name, local_name, note, decided_on)
                  VALUES ('XM6XF8', 'Acetaminophen', 'Paracetamol', 'test', DATE '2026-12-07'),
-                        ('XM5S93', 'Warfarin', NULL, 'test: decided, no local name', DATE '2026-12-07');
+                        ('XM5S93', 'Warfarin', NULL, 'test: decided, no local name', DATE '2026-12-07'),
+                        ('XM3R26', 'Domperidone', 'Motilone', 'test: a local name no stored name holds', DATE '2026-12-07');
                 INSERT INTO ops.batch (batch_id, status, item_count, run_at) VALUES ('L-1','in_review',2,'2026-12-07T08:00:00Z');
                 INSERT INTO ops.batch_run (batch_id, run_at, stages, counts, concept_ids) VALUES
                  ('L-1','2026-12-07T08:00:00Z','{dgda,substances,clinical,ddinter}','{}','{}');
                 INSERT INTO ops.batch_item (batch_id, source, concept_id, review, note, extracted_at) VALUES
                  ('L-1','DGDA-Drugs','N-1','ok',NULL,'2026-12-07T09:00:00Z'),   -- public, for search
                  ('L-1','DGDA-Drugs','W-1','pending',NULL,'2026-12-07T09:00:00Z');
+                INSERT INTO ops.batch (batch_id, status, item_count, run_at) VALUES ('L-2','in_review',1,'2026-12-07T08:00:00Z');
+                INSERT INTO ops.batch_run (batch_id, run_at, stages, counts, concept_ids) VALUES
+                 ('L-2','2026-12-07T08:00:00Z','{dgda,substances,clinical,ddinter}','{}','{}');
+                INSERT INTO ops.batch_item (batch_id, source, concept_id, review, note, extracted_at) VALUES
+                 ('L-2','DGDA-Drugs','D-1','ok',NULL,'2026-12-07T09:00:00Z');
                 """);
         }
     }
@@ -80,6 +86,20 @@ class LocalNameIntegrationTest {
                 .jsonPath("$.data.substances[0].preferredName").isEqualTo(SHOWN)
                 .jsonPath("$.data.substances[0].matchedName").isEqualTo(SHOWN)
                 .jsonPath("$.data.substances[0].matchedNameType").isEqualTo("preferred");
+    }
+
+    @Test void aProductFoundByItsSubstanceNamesItAsShown() {
+        internal(web).get().uri("/v1/search?scope=all&q=acetaminophen").exchange().expectStatus().isOk().expectBody()
+            .jsonPath("$.data.products[?(@.conceptId == 'N-1')].matchedOn").isEqualTo(List.of("substance"))
+            .jsonPath("$.data.products[?(@.conceptId == 'N-1')].matchedName").isEqualTo(List.of(SHOWN));
+    }
+
+    @Test void searchFindsALocalNameThatNoStoredNameHolds() {
+        internal(web).get().uri("/v1/search?scope=all&q=motilone").exchange().expectStatus().isOk().expectBody()
+            .jsonPath("$.data.substances[0].bdsId").isEqualTo("BDS-000004")
+            .jsonPath("$.data.substances[0].preferredName").isEqualTo("Motilone (domperidone)")
+            .jsonPath("$.data.substances[0].matchedNameType").isEqualTo("preferred")
+            .jsonPath("$.data.products[?(@.conceptId == 'D-1')].matchedName").isEqualTo(List.of("Motilone (domperidone)"));
     }
 
     @Test void theCheckerShowsIt() {
