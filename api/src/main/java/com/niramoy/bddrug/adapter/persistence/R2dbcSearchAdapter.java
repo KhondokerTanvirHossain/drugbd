@@ -88,12 +88,13 @@ public class R2dbcSearchAdapter implements SearchPort, NameIndexPort, SuggestPor
             .map(r -> new Counts(r.get("s", Long.class), r.get("a", Long.class), r.get("h", Long.class))).one();
     }
 
-    private record SubRow(String bdsId, String preferredName, long n, long a, String alt, String review) {}
+    /** preferredName is the stored name, for comparisons; displayName is what the hit shows (D82). */
+    private record SubRow(String bdsId, String preferredName, String displayName, long n, long a, String alt, String review) {}
 
     @Override public Flux<SearchResult.SubstanceHit> substances(String term, int limit, int offset) {
         if (limit == 0) return Flux.empty();
         return db.sql(with + ", " + PUBSUB + ", " + SHITS +
-                      " SELECT h.bds_id, h.preferred_name, h.n, h.a, (SELECT sn.name || chr(1) || sn.name_type FROM curated.substance_name sn" +
+                      " SELECT h.bds_id, h.preferred_name, curated.display_name(h.bds_id, h.preferred_name) AS display_name, h.n, h.a, (SELECT sn.name || chr(1) || sn.name_type FROM curated.substance_name sn" +
                       " WHERE sn.bds_id = h.bds_id AND lower(sn.name) LIKE :p" + ESC + " ORDER BY " + NAME_RANK + ", sn.name LIMIT 1) AS alt," +
                       " (SELECT " + ReviewSql.carriedLabel(ReviewSql.label("l")) + " FROM curated.substance_code x" +
                       "  JOIN curated.brand_product_ingredient bpi ON bpi.xm_code = x.code" +
@@ -101,7 +102,7 @@ public class R2dbcSearchAdapter implements SearchPort, NameIndexPort, SuggestPor
                       "  WHERE x.system = 'ICD11_XM' AND x.bds_id = h.bds_id) AS review" +
                       " FROM shits h ORDER BY lower(h.preferred_name), h.bds_id LIMIT :limit OFFSET :offset")
             .bind("p", R2dbcProductAdapter.likePattern(term)).bind("limit", limit).bind("offset", offset)
-            .map(r -> new SubRow(r.get("bds_id", String.class), r.get("preferred_name", String.class), r.get("n", Long.class),
+            .map(r -> new SubRow(r.get("bds_id", String.class), r.get("preferred_name", String.class), r.get("display_name", String.class), r.get("n", Long.class),
                 r.get("a", Long.class), r.get("alt", String.class), r.get("review", String.class)))
             .all().collectList()
             .flatMapMany(rows -> rows.isEmpty() ? Flux.empty() : details(rows, term));
@@ -122,9 +123,9 @@ public class R2dbcSearchAdapter implements SearchPort, NameIndexPort, SuggestPor
             .bind("ids", ids).map(r -> Map.entry(r.get("bds_id", String.class), r.get("coverage", String.class)))
             .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
         return Mono.zip(names, codes, coverage).flatMapMany(t -> Flux.fromIterable(rows).map(row -> {
-            boolean preferred = row.preferredName().toLowerCase(Locale.ROOT).contains(term);
+            boolean preferred = row.displayName().toLowerCase(Locale.ROOT).contains(term);
             String[] alt = row.alt() == null ? null : row.alt().split("\u0001", 2);
-            String matchedName = preferred || alt == null ? row.preferredName() : alt[0];
+            String matchedName = preferred || alt == null ? row.displayName() : alt[0];
             String matchedType = preferred || alt == null ? "preferred" : alt[1];
             List<String> others = new ArrayList<>();
             for (String type : OTHER_ORDER)
@@ -134,7 +135,7 @@ public class R2dbcSearchAdapter implements SearchPort, NameIndexPort, SuggestPor
             for (String[] c : t.getT2().getOrDefault(row.bdsId(), List.of()))
                 (switch (c[0]) { case "ATC" -> atc; case "RXCUI" -> rxcui; default -> dd; }).add(c[1]);
             dd.sort(DdinterCode.ID_ORDER);
-            return new SearchResult.SubstanceHit(row.bdsId(), row.preferredName(), matchedName, matchedType, List.copyOf(others),
+            return new SearchResult.SubstanceHit(row.bdsId(), row.displayName(), matchedName, matchedType, List.copyOf(others),
                 t.getT3().getOrDefault(row.bdsId(), "not_run"), List.copyOf(dd), new SearchResult.KeyCodes(List.copyOf(atc), List.copyOf(rxcui)),
                 row.a(), row.n(), row.review());
         }));
@@ -191,7 +192,7 @@ public class R2dbcSearchAdapter implements SearchPort, NameIndexPort, SuggestPor
                 " SELECT bp.concept_id, bp.trade_name, bp.dosage_form, cd.display_name, " + ReviewSql.label("l") + " AS review," +
                 " (lower(bp.trade_name) LIKE :p" + ESC + " OR lower(bp.dar_number) LIKE :prefix" + ESC + ") AS direct," +
                 " lower(bp.trade_name) LIKE :prefix" + ESC + " AS starts," +
-                " (SELECT n.name || chr(1) || s.preferred_name FROM curated.brand_product_ingredient bpi" +
+                " (SELECT n.name || chr(1) || curated.display_name(s.bds_id, s.preferred_name) FROM curated.brand_product_ingredient bpi" +
                 "  JOIN curated.substance_code x ON x.system = 'ICD11_XM' AND x.code = bpi.xm_code" +
                 "  JOIN curated.substance s ON s.bds_id = x.bds_id" +
                 "  CROSS JOIN LATERAL (SELECT sn.name FROM curated.substance_name sn WHERE sn.bds_id = s.bds_id" +

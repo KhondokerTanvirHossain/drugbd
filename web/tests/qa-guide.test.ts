@@ -47,6 +47,9 @@ const GUIDE_HISTORY: readonly { version: string; sha256: string }[] = [
   // 1.9.0 (D79): a SNOMEDCT code links to its concept in NHS England's SNOMED CT browser, which shows a cookie notice and a
   // licence agreement first, so a model checks the code as data with RxNav's allProperties call (sources)
   { version: "1.9.0", sha256: "2cb58d568e1268f27b3882a06574af25b095311236ed29881a1c2ba05951716f" },
+  // 1.10.0 (D82): an ingredient's name is the name the site shows, the local name first when IntelliDrugs keeps one,
+  // as in "Paracetamol (acetaminophen)"; check the icd11 name against ICD-11 (pitfalls)
+  { version: "1.10.0", sha256: "66fe53ee91f6c3307db456955443b6b01789eb388818334860ae05e6ae914b8f" },
 ];
 
 const contentHash = () => createHash("sha256")

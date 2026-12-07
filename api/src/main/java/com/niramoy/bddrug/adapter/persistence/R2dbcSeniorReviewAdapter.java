@@ -94,7 +94,7 @@ public class R2dbcSeniorReviewAdapter implements SeniorReviewPort {
     private Mono<Map<String, XmFact>> xmFacts(String[] xmCodes) {
         if (xmCodes.length == 0) return Mono.just(Map.of());
         return db.sql("""
-                SELECT xm.code, xm.bds_id, s.preferred_name, coalesce(ic.coverage, 'not_run') AS coverage
+                SELECT xm.code, xm.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name, coalesce(ic.coverage, 'not_run') AS coverage
                 FROM curated.substance_code xm
                 LEFT JOIN curated.substance s ON s.bds_id = xm.bds_id
                 LEFT JOIN curated.interaction_coverage ic ON ic.bds_id = xm.bds_id
@@ -208,7 +208,7 @@ public class R2dbcSeniorReviewAdapter implements SeniorReviewPort {
             .map(IngredientSummaryReader::code).all().collectList();
         Mono<String> coverage = db.sql("SELECT coverage FROM curated.interaction_coverage WHERE bds_id = :id").bind("id", bdsId)
             .map(r -> r.get("coverage", String.class)).one().defaultIfEmpty("not_run");
-        return db.sql("SELECT bds_id, preferred_name FROM curated.substance WHERE bds_id = :id").bind("id", bdsId)
+        return db.sql("SELECT bds_id, curated.display_name(bds_id, preferred_name) AS preferred_name FROM curated.substance WHERE bds_id = :id").bind("id", bdsId)
             .map(r -> r.get("preferred_name", String.class)).one()
             .flatMap(name -> Mono.zip(names, codes, coverage).flatMap(t -> {
                 String[] dd = t.getT2().stream().filter(c -> "DDINTER".equals(c.system())).map(IngredientSummary.Code::code).toArray(String[]::new);

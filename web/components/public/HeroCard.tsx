@@ -8,6 +8,7 @@ import type { ClinicalItem, Counts, ProductStub, PublicProduct } from "@/lib/pub
 import { LOOKUP } from "@/lib/public-copy";
 import { formatStrength } from "@/lib/format";
 import styles from "./hero.module.css";
+import { isShownName } from "@/lib/local-name";
 
 const NARROW_CODES = ["ICD11_XM", "RXCUI", "ATC"];
 const ALL_CODES = ["ICD11_XM", "RXCUI", "ATC", "DRUGBANK", "SNOMEDCT"];
@@ -35,7 +36,7 @@ function Rail({ last = false, wide = false, lineWide = false }: { last?: boolean
 
 function SubstanceStep({ item }: { item: ClinicalItem }) {
   const s = item.summary;
-  const dgda = s?.names.find((n) => n.type === "dgda_content" && n.name.toLowerCase() !== item.name.toLowerCase())?.name;
+  const dgda = s?.names.find((n) => n.type === "dgda_content" && !isShownName(n.name, item.name))?.name;
   const codes = ALL_CODES.flatMap((system) => (s?.codes ?? []).filter((c) => c.system === system).slice(0, 1));
   return (
     <div className={styles["s-step"]}>

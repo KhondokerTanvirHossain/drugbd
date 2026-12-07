@@ -27,7 +27,7 @@ public class R2dbcClinicalDrugAdapter implements ClinicalDrugQueryPort {
             .one();
         return head.flatMap(h -> Mono.zip(
             db.sql("""
-                    SELECT i.bds_id, s.preferred_name, i.strength_value, i.strength_unit, i.per_value, i.per_unit
+                    SELECT i.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name, i.strength_value, i.strength_unit, i.per_value, i.per_unit
                     FROM curated.clinical_drug_ingredient i JOIN curated.substance s ON s.bds_id = i.bds_id
                     WHERE i.bdc_id = :id ORDER BY lower(s.preferred_name), i.bds_id""")
                 .bind("id", bdcId)

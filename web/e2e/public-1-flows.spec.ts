@@ -87,7 +87,7 @@ test("'warfrin' suggests Warfarin once G Warfarin is public (§6.3, §7.4 P4) @a
 test("the substance page from the product page: entries, products and source links (§6.6)", async ({ page }) => {
   await page.goto(`/products/${P.napa}`);
   await page.locator('a[href^="/substances/BDS-000001"]').first().click();
-  await expect(page.locator("h1")).toContainText("Acetaminophen");
+  await expect(page.locator("h1")).toContainText("Paracetamol (acetaminophen)");   // D82: local name first
   await expect(page.getByRole("heading", { name: "DDInter entries" })).toBeVisible();
   await expect(page.locator(`a[href="/products/${P.napa}"]`).first()).toBeVisible();
 });
@@ -197,7 +197,7 @@ test("an approved no-data product lists each approved partner as not checked, ne
   const block = other.locator(".nodata-block.hatch");
   await expect(block).toHaveCount(1);
   await expect(block.locator(".nodata-title")).toContainText("Domperidone");
-  await expect(block).toContainText(/Not checked: Domperidone \+ Acetaminophen, in 1 (approved )?brand/);
+  await expect(block).toContainText(/Not checked: Domperidone \+ Paracetamol \(acetaminophen\), in 1 (approved )?brand/);
   expect(await block.locator(".nodata-pairs").filter({ hasText: /^Not checked: Domperidone \+ / }).count()).toBeGreaterThanOrEqual(3);
 });
 

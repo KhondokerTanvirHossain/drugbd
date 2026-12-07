@@ -43,7 +43,7 @@ class NoRxNav:
 def conn():
     with PostgresContainer("postgres:16", driver=None) as pg:
         with psycopg.connect(pg.get_connection_url()) as c:
-            for f in sorted((ROOT / "db/migrations").glob("V*.sql")):
+            for f in sorted((ROOT / "db/migrations").glob("V*.sql"), key=lambda f: int(f.name[1:].split("__")[0])):
                 c.execute(f.read_text())
             for cid, form, content, ings in PRODUCTS:
                 c.execute(

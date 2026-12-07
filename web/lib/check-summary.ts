@@ -2,6 +2,7 @@ import { PUBLIC_NEW, SHOW_COPY, fill } from "./copy";
 import type { PublicMode } from "./public-mode";
 import type { CheckResult, Side, SuggestRow } from "./public-types";
 import { CHECK, plural } from "./public-copy";
+import { isShownName } from "./local-name";
 
 /** §6.7.2 summary formatting. The API counts (§7.4); this only words it. Pure and client-safe. */
 const N = PUBLIC_NEW.checker;
@@ -98,6 +99,6 @@ export function suggestionSub(r: Pick<SuggestRow, "status" | "clinicalDisplayNam
   // A labelled row is visible (show mode serves every visible row in full, §6.10); an unlabelled one is approved-only data.
   if ((r.status !== "approved" && !r.review) || !r.clinicalDisplayName) return "";
   if (!r.matched) return r.clinicalDisplayName;
-  return r.clinicalDisplayName + (r.matched.name.toLowerCase() === r.matched.substance.toLowerCase()
+  return r.clinicalDisplayName + (isShownName(r.matched.name, r.matched.substance)
     ? fill(CHECK.matches, { name: r.matched.substance }) : fill(CHECK.matchesFor, { name: r.matched.name, substance: r.matched.substance }));
 }

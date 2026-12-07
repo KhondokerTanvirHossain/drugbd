@@ -13,7 +13,7 @@
  */
 
 /** §7.11.5: semver, independent of the server version. */
-export const GUIDE_VERSION = "1.9.0";
+export const GUIDE_VERSION = "1.10.0";
 export const GUIDE_TITLE = "IntelliDrugs QA guide";
 export const GUIDE_TOPICS = ["overview", "data_model", "sources", "checks", "pitfalls", "reporting"] as const;
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
@@ -260,6 +260,7 @@ const PITFALLS = md(
   "- Trailing salt words are ignored when names are compared (`Amlodipine Besilate` matches `Amlodipine`), except when only an element would be left: `Calcium Acetate` stays whole.",
   "- INN and US names are the same substance: `Salbutamol` and `albuterol`, `Paracetamol` and `acetaminophen`, `Acetylsalicylic acid` and `aspirin`.",
   "- The register, RxNorm and DDInter may each use a different name: Napa's ingredient is `Paracetamol` in the register's generic content, `Acetaminophen` in ICD-11 and DDInter, and `acetaminophen` in RxNorm. A name difference alone is not a mismatch.",
+  "- An ingredient's `name` is the name the site shows: the local name first when IntelliDrugs keeps one, as in `Paracetamol (acetaminophen)`. Check the `icd11` name against ICD-11.",
   "",
   "## DDInter",
   "",

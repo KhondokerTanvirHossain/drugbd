@@ -168,6 +168,10 @@ export const CLAIMS: readonly Claim[] = [
     code(F.ingredients, "LEFT JOIN curated.clinical_drug_ingredient cdi ON cdi.bdc_id = :bdc AND cdi.bds_id = xm.bds_id")),
   c("data_model", "is created once per ICD-11 XM code from DGDA and shared by every product with that code.",
     code(F.substances, "mint BDS- IDs per ICD-11 XM code")),
+  // D82: the shown name, from curated.display_name
+  c("pitfalls", "`name` is the name the site shows", code("db/migrations/V10__local_names.sql", "ln.local_name || ' (' || lower(p_name) || ')'")),
+  c("pitfalls", "as in `Paracetamol (acetaminophen)`", code("db/migrations/V10__local_names.sql", "('XM5DJ7', 'Acetaminophen',        'Paracetamol'")),
+  c("pitfalls", "Check the `icd11` name against ICD-11.", code("api/src/main/java/com/niramoy/bddrug/adapter/persistence/IngredientSummaryReader.java", "curated.display_name(s.bds_id, s.preferred_name) AS preferred_name")),
   c("data_model", "`extraction.ingredients[].names[]` lists its names", code(F.ingredients, "ARRAY['icd11','rxnorm','dgda_content','ddinter']")),
   c("data_model", "`extraction.ingredients[].codes[]` lists its codes", code(F.map, "codes: arr(g.codes).map")),
   c("data_model", "`ICD11_XM` comes from DGDA (method `xm`, confidence 1.0).", code(F.substances, "VALUES (%s, 'ICD11_XM', %s, %s, 'xm', 1.0)")),

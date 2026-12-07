@@ -135,7 +135,7 @@ def url():
     with PostgresContainer("postgres:16", driver=None) as pg:
         u = pg.get_connection_url()
         with psycopg.connect(u) as c:
-            for f in sorted((ROOT / "db/migrations").glob("V*.sql")):
+            for f in sorted((ROOT / "db/migrations").glob("V*.sql"), key=lambda f: int(f.name[1:].split("__")[0])):
                 c.execute(f.read_text())
             c.commit()
         yield u

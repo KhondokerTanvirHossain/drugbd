@@ -57,7 +57,7 @@ class FakeRxNav:
 def conn():
     with PostgresContainer("postgres:16", driver=None) as pg:
         with psycopg.connect(pg.get_connection_url()) as c:
-            for f in sorted((ROOT / "db/migrations").glob("V*.sql")):
+            for f in sorted((ROOT / "db/migrations").glob("V*.sql"), key=lambda f: int(f.name[1:].split("__")[0])):
                 c.execute(f.read_text())
             for cid, form, content, ings in PILOT:
                 c.execute(
@@ -238,6 +238,8 @@ def test_exact_and_xm_provenance(conn):
 def test_approx_path_method_and_confidence(conn):
     conn.execute("INSERT INTO curated.brand_product VALUES ('ap','D','Ap','Co','Tablet','Paracetamol 500 mg')")
     conn.execute("INSERT INTO curated.brand_product_ingredient VALUES ('ap','XMAPPR','Acetaminophen approx')")
+    conn.execute("""INSERT INTO curated.local_name (xm_code, icd11_name, local_name, note, decided_on)
+                    VALUES ('XMAPPR', 'Acetaminophen approx', 'Paracetamol', 'fixture: decided, no D82 warning', DATE '2026-12-07')""")
     [res] = build_substances(conn, ApproxRxNav({"acetaminophen approx": "161"}), ["ap"])
     assert res.status == "ok", res
     bds = res.evidence["substances"][0]["bds_id"]
@@ -361,3 +363,35 @@ def test_shared_changes_of_a_rolled_back_product_are_not_reported(conn):
     [res] = build_substances(conn, Down({}), ["sh-5"], changes)
     assert res.status == "fail"
     assert changes == SharedChanges()
+
+
+def test_local_name_undecided_warns_d82(conn):
+    """D82: a DGDA name that differs from the ICD-11 and RxNorm names, with no curated.local_name row, warns."""
+    conn.execute("INSERT INTO curated.brand_product VALUES ('ln1','D','Ln1','Co','Tablet','Zorbamol 5 mg')")
+    conn.execute("INSERT INTO curated.brand_product_ingredient VALUES ('ln1','XM9ZZ9','Zorbamide')")
+    [res] = build_substances(conn, FakeRxNav({"zorbamide": "901", "zorbamol": "901"}), ["ln1"])
+    assert res.status == "warn" and "local name not decided for Zorbamide: DGDA name Zorbamol" in res.note
+
+
+def test_local_name_decided_none_or_named_is_ok_d82(conn):
+    """D82: a row decides it, with or without a local name; a salt or case difference alone never warns."""
+    conn.execute("INSERT INTO curated.brand_product VALUES ('ln2','D','Ln2','Co','Tablet','Quorbate Tromethamine 5 mg')")
+    conn.execute("INSERT INTO curated.brand_product_ingredient VALUES ('ln2','XM9ZZ8','Quorbinate')")
+    conn.execute("""INSERT INTO curated.local_name (xm_code, icd11_name, local_name, note, decided_on)
+                    VALUES ('XM9ZZ8', 'Quorbinate', NULL, 'salt only', DATE '2026-12-07')""")
+    conn.execute("INSERT INTO curated.brand_product VALUES ('ln3','D','Ln3','Co','Tablet','zeta  CYCLINE Hydrochloride 5 mg')")
+    conn.execute("INSERT INTO curated.brand_product_ingredient VALUES ('ln3','XM9ZZ7','Zeta cycline')")
+    rx = FakeRxNav({"quorbinate": "902", "quorbate tromethamine": "902", "quorbate": "902", "zeta cycline": "903"})
+    res = build_substances(conn, rx, ["ln2", "ln3"])
+    assert [r.status for r in res] == ["ok", "ok"], res
+    napa = build_substances(conn, FakeRxNav(), [NAPA])[0]  # Paracetamol vs Acetaminophen: V10 names it
+    assert napa.status == "ok" and "local name" not in napa.note
+
+
+def test_display_name_function_d82(conn):
+    bds = build_substances(conn, FakeRxNav(), [NAPA])[0].evidence["substances"][0]["bds_id"]
+    show = lambda b, n: conn.execute("SELECT curated.display_name(%s, %s)", (b, n)).fetchone()[0]  # noqa: E731
+    assert show(bds, "Acetaminophen") == "Paracetamol (acetaminophen)"
+    assert show(bds, None) is None
+    assert show(bds, "paracetamol") == "paracetamol"  # never "Paracetamol (paracetamol)"
+    assert show("BDS-999999", "Acetaminophen") == "Acetaminophen"
