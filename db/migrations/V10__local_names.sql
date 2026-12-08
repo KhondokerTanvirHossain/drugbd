@@ -22,7 +22,7 @@ INSERT INTO curated.local_name (xm_code, icd11_name, local_name, note, decided_o
   ('XM0QD9', 'Cetirizine',           NULL, 'DGDA name is the salt (dihydrochloride)', DATE '2026-12-07'),
   ('XM8M52', 'Ketorolac',            NULL, 'DGDA name is the salt (tromethamine)', DATE '2026-12-07'),
   ('XM9WW9', 'Tiemonium',            NULL, 'DGDA name is the salt (methylsulphate)', DATE '2026-12-07'),
-  ('XM11C6', 'Cholecalciferol',      NULL, 'DGDA name is the same name with "(Vit. D3)" added', DATE '2026-12-07');
+  ('XM11C6', 'Cholecalciferol',      'Vitamin D3',   'DGDA name on most products ("Calcium + Vitamin D3"); others say "Cholecalciferol (Vit. D3)"', DATE '2026-12-08');
 
 -- The name to show for a substance: "{local} ({stored name, lower case})" when the list gives it a local name, else the
 -- stored name unchanged (NULL stays NULL). Matching, sorting keys and approval views keep using the stored name.
