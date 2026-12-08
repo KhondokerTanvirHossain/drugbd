@@ -1,6 +1,6 @@
 import pytest
 
-from bddrug_etl.parse.names import normalize_name, route_for_dosage_form, strip_salt
+from bddrug_etl.parse.names import carries_strength, normalize_name, route_for_dosage_form, strip_salt
 
 
 @pytest.mark.parametrize(
@@ -101,3 +101,23 @@ def test_route_for_every_register_form(form, route):
 )
 def test_normalize_name_vitamin_synonyms(raw, expected):
     assert normalize_name(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "name",
+    # The three names an earlier parser stored on production (before #15 it knew neither ".5" nor "gm"), and others
+    ["Clonazepam .5 mg", "Ceftriaxone 1 gm", "Diclofenac Sodium 1 gm/100 gm", "Paracetamol 500mg", "Insulin 100 IU",
+     "Chlorhexidine 0.05%", "Vitamin A 2 Lac Unit", "Potassium 20 mmol", "Amoxicillin 250 MG"],
+)
+def test_carries_strength(name):
+    assert carries_strength(name)
+
+
+@pytest.mark.parametrize(
+    "name",
+    # A number is part of some real names; only a number followed by a unit is a strength
+    ["Vitamin B1", "Cholecalciferol (Vit. D3)", "Vitamin B12", "Omega-3 fatty acids", "Macrogol 4000",
+     "Polyethylene glycol 3350", "Paracetamol", "Mg Gluconate", "Calcium + Vitamin D3"],
+)
+def test_carries_no_strength(name):
+    assert not carries_strength(name)

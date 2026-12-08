@@ -1,11 +1,11 @@
 # Database design and schema lock
 
-**Status:** locked as `db-schema-v1.5`. The product owner approved `db-schema-v1.0` (V1–V5) on 2026-10-12; V6 is the additive change in the IntelliDrugs UX spec (§7.6); V7 is the additive P1C change (§7.8); V8 is the additive QA change (§7.9.6); V9 is the additive QA portal change (§7.10.2); V10 is the additive local-names change (D82).
-**Schema:** migrations `V1`–`V10` in `db/migrations/`, applied on drugdb.eliooo.org.
+**Status:** locked as `db-schema-v1.6`. The product owner approved `db-schema-v1.0` (V1–V5) on 2026-10-12; V6 is the additive change in the IntelliDrugs UX spec (§7.6); V7 is the additive P1C change (§7.8); V8 is the additive QA change (§7.9.6); V9 is the additive QA portal change (§7.10.2); V10 is the additive local-names change (D82); V11 is the data fix for stale DGDA names (D83).
+**Schema:** migrations `V1`–`V11` in `db/migrations/`, applied on drugdb.eliooo.org.
 **Reference:** [Data model page](../artifacts/2026-10-12-data-model.html) (repo copy) · live version: https://claude.ai/artifact/5axV32KDeM55TrSUNF4qGc
 
 ## What "locked" means
-1. **Applied migrations are immutable.** `V1`–`V10` are never edited, renamed or removed. Their SHA-256 checksums are recorded in `db/migrations.lock`.
+1. **Applied migrations are immutable.** `V1`–`V11` are never edited, renamed or removed. Their SHA-256 checksums are recorded in `db/migrations.lock`.
 2. **CI enforces it.** The `schema-lock` job runs `db/check-migration-lock.sh` on every push and pull request. The job fails when:
    - a locked file changed, is missing, or was renamed;
    - a migration exists that is not in the lock file;
@@ -17,7 +17,7 @@
    - add its line to `db/migrations.lock` (`shasum -a 256 V<next>__<what>.sql`);
    - in the PR description, explain the change, why it is needed, what it does to existing rows, and how to roll it back;
    - have it reviewed. A change to the data model also updates the data model page and this document.
-4. **Version tags.** Each approved schema state gets a git tag: `db-schema-v1.0` = V1–V5, `db-schema-v1.1` = V1–V6, `db-schema-v1.2` = V1–V7, `db-schema-v1.3` = V1–V8, `db-schema-v1.4` = V1–V9, `db-schema-v1.5` = V1–V10 (created on the merge commit to `main`). Bump the minor version for additive changes. Bump the major version for changes that alter or remove existing structures.
+4. **Version tags.** Each approved schema state gets a git tag: `db-schema-v1.0` = V1–V5, `db-schema-v1.1` = V1–V6, `db-schema-v1.2` = V1–V7, `db-schema-v1.3` = V1–V8, `db-schema-v1.4` = V1–V9, `db-schema-v1.5` = V1–V10, `db-schema-v1.6` = V1–V11 (created on the merge commit to `main`). Bump the minor version for additive changes. Bump the major version for changes that alter or remove existing structures.
 
 ## The design in one paragraph
 Three PostgreSQL schemas:
@@ -44,6 +44,12 @@ Three PostgreSQL schemas:
 - A local name (`local_name`) is trimmed, non-empty and never the ICD-11 name itself; a NULL local name records that none is needed.
 
 ## Change log
+
+### V11 `stale_dgda_names` (db-schema-v1.6)
+- **The change:** data only. Replaces three `substance_name` rows of type `dgda_content` with the name today's parser stores for the same text: "Clonazepam .5 mg" becomes "Clonazepam", "Ceftriaxone 1 gm" becomes "Ceftriaxone", "Diclofenac Sodium 1 gm/100 gm" becomes "Diclofenac". Rows are matched by the exact stale text, so a database without them changes nothing; a clean name that is already there is not duplicated.
+- **Why it is needed:** before the parser fix of 17/10/2026 (#15) the parser knew neither ".5 mg" nor "gm", so it stored a product's whole content text as the name. Names are only ever added, so the three stayed, and the site showed "Also listed as Clonazepam .5 mg" (QA review, 07/12/2026). The substances stage now refuses a DGDA name that still carries a strength and warns instead (D83).
+- **What it does to existing rows:** changes the three names above; nothing else. Names are outside every approval view and snapshot, so no record goes back to review.
+- **How to roll it back:** V11 stays. Older images read the corrected rows unchanged.
 
 ### V10 `local_names` (db-schema-v1.5)
 - **The change:** adds `curated.local_name` (`xm_code` primary key, `icd11_name`, `local_name` nullable, `note`, `decided_on`) with ten reviewed rows, and the function `curated.display_name(bds_id, name)`, which returns "{local} ({name, lower case})" when the substance's ICD-11 XM code has a local name and the name unchanged otherwise (NULL stays NULL).

@@ -178,6 +178,22 @@ def test_unaligned_content_name_not_stored_and_warns(conn):
         assert not [n for n in names(conn, s["bds_id"]) if n[1] == "dgda_content"]
 
 
+def test_dgda_name_with_a_strength_not_stored_and_warns(conn, monkeypatch):
+    """A parser that misses a strength (before #15: ".5 mg", "1 gm") hands over the whole text as the name. It is
+    never stored as a DGDA name ("Also listed as Clonazepam .5 mg"); the product warns like any unaligned name."""
+    from bddrug_etl.parse.content import ParsedContent, ParsedIngredient
+    import bddrug_etl.stages.substances as stage
+
+    leaky = ParsedContent("partial", (ParsedIngredient("Clonazepam .5 mg", None, None, None, None, "Clonazepam .5 mg"),), "")
+    monkeypatch.setattr(stage, "parse_generic_content", lambda raw: leaky)
+    conn.execute("INSERT INTO curated.brand_product VALUES ('st','D','St','Co','Tablet','Clonazepam .5 mg')")
+    conn.execute("INSERT INTO curated.brand_product_ingredient VALUES ('st','XM7ST1','Clonazepam')")
+    [res] = build_substances(conn, FakeRxNav({"clonazepam": "2598", "clonazepam .5 mg": "2598"}), ["st"])
+    assert res.status == "warn", res
+    assert "no dgda_content name aligned for Clonazepam: DGDA name 'Clonazepam .5 mg' carries a strength" in res.note
+    assert not [n for n in names(conn, res.evidence["substances"][0]["bds_id"]) if n[1] == "dgda_content"]
+
+
 def test_lost_race_leaves_no_orphan(conn):
     """If the XM code appears between lookup and insert, the new substance is rolled back."""
     from bddrug_etl.stages import substances as mod
