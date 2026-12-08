@@ -16,6 +16,23 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
       - uses: docker/login-action@v3
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      # The API image reads its Gradle dependency layer from the GitHub Actions cache that CI's images job writes, so a
+      # release does not depend on Maven Central answering (it rate-limits runners). One plain manifest, no attestations.
+      - id: owner
+        env: {OWNER: "${{ github.repository_owner }}"}
+        run: echo "lower=${OWNER,,}" >> "$GITHUB_OUTPUT"
+      - id: buildx
+        uses: docker/setup-buildx-action@v3
+        with: {use: false}
+      - uses: docker/build-push-action@v6
+        with:
+          context: api
+          builder: ${{ steps.buildx.outputs.name }}
+          tags: ghcr.io/${{ steps.owner.outputs.lower }}/bddrug-api:${{ github.event.workflow_run.head_sha }}
+          push: true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=api
       - env:
           OWNER: ${{ github.repository_owner }}
           TAG: ${{ github.event.workflow_run.head_sha }}
@@ -28,7 +45,7 @@ jobs:
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: |
           owner="${OWNER,,}"
-          for s in etl api web; do
+          for s in etl web; do
             args=()
             if [ "$s" = web ]; then
               args=(

@@ -47,3 +47,12 @@ tasks.test {
     finalizedBy(scaleTest)
 }
 tasks.check { dependsOn(scaleTest) }
+// Downloads what `bootJar` needs without the sources, so the Dockerfile can cache it in a layer of its own.
+tasks.register("resolveDependencies") {
+    description = "Resolves the dependencies bootJar needs (the Dockerfile's cached dependency layer)."
+    doLast {
+        listOf("compileClasspath", "runtimeClasspath", "productionRuntimeClasspath", "annotationProcessor")
+            .mapNotNull { configurations.findByName(it) }
+            .forEach { it.resolve() }
+    }
+}
