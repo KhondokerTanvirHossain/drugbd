@@ -29,6 +29,21 @@ _SYNONYMS = {
 }
 
 
+# A number followed by a unit. Deliberately its own pattern, broader than the content parser's: it guards against
+# that parser missing a strength (before #15 it knew neither ".5 mg" nor "1 gm" and stored the whole text as a name).
+# A number alone is not a strength: "Macrogol 4000", "Omega-3 fatty acids", "Vitamin B1".
+_STRENGTH_IN_NAME = re.compile(
+    r"(?<![\w.])(?:\d+(?:\.\d+)?|\.\d+)\s*(?:mg|mcg|µg|ug|gm?|grams?|kg|ml|l|miu|iu|units?|lac|lakh|mmol|meq|%)"
+    r"(?![a-z])",
+    re.IGNORECASE,
+)
+
+
+def carries_strength(name: str) -> bool:
+    """True when the name still holds a strength ("Clonazepam .5 mg"): never a substance name."""
+    return _STRENGTH_IN_NAME.search(name) is not None
+
+
 def normalize_name(name: str) -> str:
     text = _PUNCT_EDGE.sub("", " ".join(name.casefold().split()))
     text = " ".join(_SPELLING.get(w, w) for w in text.split())

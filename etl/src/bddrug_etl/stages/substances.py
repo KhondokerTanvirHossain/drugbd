@@ -11,7 +11,7 @@ from __future__ import annotations
 import psycopg
 
 from bddrug_etl.parse.content import ParsedIngredient, parse_generic_content
-from bddrug_etl.parse.names import normalize_name, strip_salt
+from bddrug_etl.parse.names import carries_strength, normalize_name, strip_salt
 from bddrug_etl.rxnav.client import RxNavClient
 from bddrug_etl.stages.results import SharedChanges, StageResult, error_note
 
@@ -246,11 +246,14 @@ def _build_one_in_savepoint(conn: psycopg.Connection, rxnav, cid: str, changed: 
             p = aligned.get(i)
             if p is None:
                 notes.append(f"no dgda_content name aligned for {s['xm_name']}")
+            elif carries_strength(dgda := strip_salt(p.name)):
+                # a strength the parser missed: never a name the site shows as "Also listed as"
+                notes.append(f"no dgda_content name aligned for {s['xm_name']}: DGDA name '{dgda}' carries a strength")
             else:
-                if _add_name(conn, s["bds_id"], strip_salt(p.name), "dgda_content", SOURCE):
+                if _add_name(conn, s["bds_id"], dgda, "dgda_content", SOURCE):
                     changed.add(s["bds_id"])
-                if _local_name_undecided(conn, s["xm"], strip_salt(p.name), (s["xm_name"], s["rxnorm_name"])):
-                    notes.append(f"local name not decided for {s['xm_name']}: DGDA name {strip_salt(p.name)}")
+                if _local_name_undecided(conn, s["xm"], dgda, (s["xm_name"], s["rxnorm_name"])):
+                    notes.append(f"local name not decided for {s['xm_name']}: DGDA name {dgda}")
     else:
         notes.append("no parsed content to align names")
     missing = [f"no RxCUI for {s['xm_name']}" for s in subs if not s["rxcui"]]
