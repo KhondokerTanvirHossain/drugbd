@@ -66,7 +66,7 @@ public class R2dbcSubstanceAdapter implements SubstanceQueryPort {
     }
 
     @Override public Mono<Substance> find(String bdsId, boolean publicOnly) {
-        return db.sql("SELECT bds_id, preferred_name FROM curated.substance WHERE bds_id = :id")
+        return db.sql("SELECT bds_id, curated.display_name(bds_id, preferred_name) AS preferred_name FROM curated.substance WHERE bds_id = :id")
             .bind("id", bdsId)
             .map(r -> new String[]{r.get("bds_id", String.class), r.get("preferred_name", String.class)})
             .one()
@@ -82,7 +82,7 @@ public class R2dbcSubstanceAdapter implements SubstanceQueryPort {
     }
 
     @Override public Mono<String> preferredName(String bdsId) {
-        return db.sql("SELECT preferred_name FROM curated.substance WHERE bds_id = :id").bind("id", bdsId)
+        return db.sql("SELECT curated.display_name(bds_id, preferred_name) AS preferred_name FROM curated.substance WHERE bds_id = :id").bind("id", bdsId)
             .map(r -> r.get("preferred_name", String.class)).one();
     }
 

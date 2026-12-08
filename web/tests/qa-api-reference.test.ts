@@ -468,7 +468,8 @@ describe("(a) the record example's stage evidence is what the pipeline writes (Â
     const r = EX.RECORD_BODY;
     expect(ev.dgda).toEqual({ source: "DGDA-Drugs", concept_class: r.sourceJson.concept_class });
     const ing = r.ingredients[0];
-    expect(ev.substances.substances).toEqual([expect.objectContaining({ bds_id: ing.bdsId, name: ing.name, xm: r.dgdaIngredients[0].xmCode,
+    // D82: the evidence keeps the ICD-11 name; the ingredient's name is the shown one, "Paracetamol (acetaminophen)"
+    expect(ev.substances.substances).toEqual([expect.objectContaining({ bds_id: ing.bdsId, name: ing.names.find((n) => n.type === "icd11")?.name, xm: r.dgdaIngredients[0].xmCode,
       rxcui: ing.codes.find((c) => c.system === "RXCUI")!.code })]);
     for (const [k, system] of [["atc", "ATC"], ["drugbank", "DRUGBANK"]] as const) {
       expect(ev.substances.substances[0][k]).toEqual(ing.codes.filter((c) => c.system === system).map((c) => c.code));

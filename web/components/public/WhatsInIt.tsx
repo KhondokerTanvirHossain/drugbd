@@ -4,6 +4,7 @@ import { formatStrength } from "@/lib/format";
 import type { ClinicalItem, IngredientSummary, PublicProduct } from "@/lib/public-types";
 import { PRODUCT, SYSTEM_NAMES } from "@/lib/public-copy";
 import styles from "./product.module.css";
+import { isShownName } from "@/lib/local-name";
 
 const SOURCE_ORDER = ["dgda_content", "rxnorm", "icd11", "ddinter"];
 const sourceLabel = (type: string) => (type === "dgda_content" ? PRODUCT.dgdaRegister : SYSTEM_NAMES[type] ?? type);
@@ -21,7 +22,7 @@ export function groupNames(names: IngredientSummary["names"]): [string, string][
 
 /** The DGDA register's name for the substance, when it differs from the preferred one. */
 export function dgdaName(item: ClinicalItem): string | null {
-  const n = item.summary?.names.find((x) => x.type === "dgda_content" && x.name.toLowerCase() !== item.name.toLowerCase());
+  const n = item.summary?.names.find((x) => x.type === "dgda_content" && !isShownName(x.name, item.name));
   return n?.name ?? null;
 }
 

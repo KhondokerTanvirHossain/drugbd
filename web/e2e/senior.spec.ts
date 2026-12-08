@@ -44,7 +44,7 @@ test("desk: In other batches with both subgroups; text-missing notes split by pa
   await expect(ix.getByRole("heading", { level: 4, name: "In other batches" })).toBeVisible();
   await expect(ix.getByRole("heading", { level: 5, name: "With approved medicines" })).toBeVisible();
   await expect(ix.getByRole("heading", { level: 5, name: "With medicines not yet approved" })).toBeVisible();
-  await expect(ix.getByRole("heading", { level: 6, name: "Acetaminophen + Caffeine" })).toBeVisible();
+  await expect(ix.getByRole("heading", { level: 6, name: "Paracetamol (acetaminophen) + Caffeine" })).toBeVisible();
   await expect(ix).toContainText("Cafergot (batch e2e-p1c)");
   await expect(ix).toContainText("Ibufen 400 (batch e2e-p1c)");
   await expect(ix).toContainText("From DDInter 2.0.");

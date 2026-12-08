@@ -89,7 +89,7 @@ public class R2dbcReviewQueryAdapter implements ReviewQueryPort {
                 r.get("status", String.class), r.get("note", String.class), r.get("evidence", String.class))))
             .all());
         Mono<HashMap<String, List<IngredientFact>>> ingredients = grouped(db.sql("""
-                SELECT bpi.concept_id, bpi.ingredient_name, xm.bds_id, s.preferred_name,
+                SELECT bpi.concept_id, bpi.ingredient_name, xm.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name,
                        CASE WHEN xm.bds_id IS NULL THEN NULL ELSE coalesce(ic.coverage, 'not_run') END AS coverage
                 FROM ops.batch_item bi
                 JOIN curated.brand_product_ingredient bpi ON bpi.concept_id = bi.concept_id
@@ -162,7 +162,7 @@ public class R2dbcReviewQueryAdapter implements ReviewQueryPort {
     @Override public Mono<List<BatchPairs.Product>> batchProducts(String batchId) {
         return db.sql("""
                 SELECT bi.concept_id, coalesce(bp.trade_name, bi.concept_id) AS trade_name, cd.route, bpi.xm_code,
-                       bpi.ingredient_name, xm.bds_id, s.preferred_name,
+                       bpi.ingredient_name, xm.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name,
                        CASE WHEN xm.bds_id IS NULL THEN NULL ELSE coalesce(ic.coverage, 'not_run') END AS coverage
                 FROM ops.batch_item bi
                 LEFT JOIN curated.brand_product bp ON bp.concept_id = bi.concept_id
@@ -264,7 +264,7 @@ public class R2dbcReviewQueryAdapter implements ReviewQueryPort {
     private Mono<Map<String, XmFact>> xmFacts(String[] xmCodes) {
         if (xmCodes.length == 0) return Mono.just(Map.of());
         return db.sql("""
-                SELECT xm.code, xm.bds_id, s.preferred_name, coalesce(ic.coverage, 'not_run') AS coverage
+                SELECT xm.code, xm.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name, coalesce(ic.coverage, 'not_run') AS coverage
                 FROM curated.substance_code xm
                 LEFT JOIN curated.substance s ON s.bds_id = xm.bds_id
                 LEFT JOIN curated.interaction_coverage ic ON ic.bds_id = xm.bds_id

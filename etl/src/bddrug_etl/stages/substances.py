@@ -153,6 +153,18 @@ def _evidence_for(conn, bds_id: str, xm: str, name: str) -> dict:
             "atc": by("ATC"), "drugbank": by("DRUGBANK"), "method": method}
 
 
+def _plain(name: str) -> str:
+    return " ".join(name.casefold().split())
+
+
+def _local_name_undecided(conn, xm_code: str, dgda_name: str, names: tuple[str | None, ...]) -> bool:
+    """D82: the DGDA name differs from the ICD-11 and RxNorm names (case and spacing aside; no synonym or spelling map,
+    so every difference is seen) and curated.local_name has no row, a local name or a "none", for the XM code."""
+    if _plain(dgda_name) in {_plain(n) for n in names if n}:
+        return False
+    return conn.execute("SELECT 1 FROM curated.local_name WHERE xm_code = %s", (xm_code,)).fetchone() is None
+
+
 def _rxnorm_name(conn, bds_id: str) -> str | None:
     row = conn.execute(
         "SELECT name FROM curated.substance_name WHERE bds_id = %s AND name_type = 'rxnorm' ORDER BY name LIMIT 1", (bds_id,)
@@ -237,6 +249,8 @@ def _build_one_in_savepoint(conn: psycopg.Connection, rxnav, cid: str, changed: 
             else:
                 if _add_name(conn, s["bds_id"], strip_salt(p.name), "dgda_content", SOURCE):
                     changed.add(s["bds_id"])
+                if _local_name_undecided(conn, s["xm"], strip_salt(p.name), (s["xm_name"], s["rxnorm_name"])):
+                    notes.append(f"local name not decided for {s['xm_name']}: DGDA name {strip_salt(p.name)}")
     else:
         notes.append("no parsed content to align names")
     missing = [f"no RxCUI for {s['xm_name']}" for s in subs if not s["rxcui"]]

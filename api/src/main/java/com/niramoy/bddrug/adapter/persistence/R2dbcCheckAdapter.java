@@ -37,7 +37,7 @@ public class R2dbcCheckAdapter implements CheckQueryPort {
                 r.get("review", String.class)))
             .all().collectList();
         Mono<List<IngredientRow>> ingredients = db.sql("""
-                SELECT bpi.concept_id, bpi.xm_code, bpi.ingredient_name, s.bds_id, s.preferred_name, ic.coverage
+                SELECT bpi.concept_id, bpi.xm_code, bpi.ingredient_name, s.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name, ic.coverage
                 FROM curated.brand_product_ingredient bpi
                 LEFT JOIN curated.substance_code c ON c.system = 'ICD11_XM' AND c.code = bpi.xm_code
                 LEFT JOIN curated.substance s ON s.bds_id = c.bds_id

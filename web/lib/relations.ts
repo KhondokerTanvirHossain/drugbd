@@ -1,3 +1,4 @@
+import { storedName } from "./local-name";
 import type { IngredientSummary } from "./review-types";
 
 /*
@@ -33,11 +34,13 @@ export function hasStrength(src: string, g: Strength): boolean {
   return new RegExp(`(^|[^\\d.])${escapeRegExp(base)}(?![\\d])`, "i").test(src);
 }
 
+/** Compares DGDA's text with the stored name (D82: not the local name shown before it). */
 export function nameRelation(g: Named): Relation {
-  const r = rawName(g), a = r.toLowerCase(), b = g.name.toLowerCase();
-  if (r === g.name) return { kind: "same" };
+  const name = storedName(g.name, g.names);
+  const r = rawName(g), a = r.toLowerCase(), b = name.toLowerCase();
+  if (r === name) return { kind: "same" };
   if (a === b) return { kind: "same", sub: "Capitalisation only" };
-  if (a.startsWith(`${b} `)) return { kind: "salt", sub: `Removed: ${r.slice(g.name.length).trim()}` };
+  if (a.startsWith(`${b} `)) return { kind: "salt", sub: `Removed: ${r.slice(name.length).trim()}` };
   const dgda = g.names.filter((n) => n.type === "dgda_content").map((n) => n.name.toLowerCase());
   if (dgda.includes(a)) return { kind: "norm", sub: `${r} kept as the DGDA name` };
   return { kind: "differs" };

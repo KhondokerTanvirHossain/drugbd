@@ -13,7 +13,7 @@
  */
 
 /** §7.11.5: semver, independent of the server version. */
-export const GUIDE_VERSION = "1.9.0";
+export const GUIDE_VERSION = "1.10.0";
 export const GUIDE_TITLE = "IntelliDrugs QA guide";
 export const GUIDE_TOPICS = ["overview", "data_model", "sources", "checks", "pitfalls", "reporting"] as const;
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
@@ -219,7 +219,7 @@ const CHECKS = md(
   "- An `rxnav-approx` code came from an approximate name search: check by name that the RxCUI is the same substance.",
   "- Compare at the ingredient level: our `RXCUI` is an IN, so when RxNav finds a precise ingredient (PIN) for a salt name, follow it to its ingredient before you compare, and compare `ATC`, `DRUGBANK` and `SNOMEDCT` with that ingredient's codes (`pitfalls`).",
   "- Without a browser (`sources`): find a name's RxCUI with the RxNav name lookup or approximate match, then read its `name` and `tty` from the properties call and a PIN's IN from the related call.",
-  "- It warns for a substance with no RxCUI, or a DGDA ingredient that no parsed name aligned to. It fails when DGDA maps no ICD-11 ingredient.",
+  "- It warns for no RxCUI, no aligned DGDA name or an undecided local name (`pitfalls`). It fails when DGDA maps no ICD-11 ingredient.",
   "",
   "## Stage `clinical`",
   "",
@@ -260,6 +260,8 @@ const PITFALLS = md(
   "- Trailing salt words are ignored when names are compared (`Amlodipine Besilate` matches `Amlodipine`), except when only an element would be left: `Calcium Acetate` stays whole.",
   "- INN and US names are the same substance: `Salbutamol` and `albuterol`, `Paracetamol` and `acetaminophen`, `Acetylsalicylic acid` and `aspirin`.",
   "- The register, RxNorm and DDInter may each use a different name: Napa's ingredient is `Paracetamol` in the register's generic content, `Acetaminophen` in ICD-11 and DDInter, and `acetaminophen` in RxNorm. A name difference alone is not a mismatch.",
+  "- An ingredient's `name` is the name the site shows: the local name first when IntelliDrugs keeps one, as in `Paracetamol (acetaminophen)`. Check the `icd11` name against ICD-11.",
+  "- A `substances` warning `local name not decided` means DGDA's name for a substance is neither its ICD-11 nor its RxNorm name, and IntelliDrugs has not yet decided whether to show it first. Report it as a name to decide, not as a wrong code.",
   "",
   "## DDInter",
   "",

@@ -1,11 +1,11 @@
 # Database design and schema lock
 
-**Status:** locked as `db-schema-v1.4`. The product owner approved `db-schema-v1.0` (V1–V5) on 2026-10-12; V6 is the additive change in the IntelliDrugs UX spec (§7.6); V7 is the additive P1C change (§7.8); V8 is the additive QA change (§7.9.6); V9 is the additive QA portal change (§7.10.2).
-**Schema:** migrations `V1`–`V9` in `db/migrations/`, applied on drugdb.eliooo.org.
+**Status:** locked as `db-schema-v1.5`. The product owner approved `db-schema-v1.0` (V1–V5) on 2026-10-12; V6 is the additive change in the IntelliDrugs UX spec (§7.6); V7 is the additive P1C change (§7.8); V8 is the additive QA change (§7.9.6); V9 is the additive QA portal change (§7.10.2); V10 is the additive local-names change (D82).
+**Schema:** migrations `V1`–`V10` in `db/migrations/`, applied on drugdb.eliooo.org.
 **Reference:** [Data model page](../artifacts/2026-10-12-data-model.html) (repo copy) · live version: https://claude.ai/artifact/5axV32KDeM55TrSUNF4qGc
 
 ## What "locked" means
-1. **Applied migrations are immutable.** `V1`–`V9` are never edited, renamed or removed. Their SHA-256 checksums are recorded in `db/migrations.lock`.
+1. **Applied migrations are immutable.** `V1`–`V10` are never edited, renamed or removed. Their SHA-256 checksums are recorded in `db/migrations.lock`.
 2. **CI enforces it.** The `schema-lock` job runs `db/check-migration-lock.sh` on every push and pull request. The job fails when:
    - a locked file changed, is missing, or was renamed;
    - a migration exists that is not in the lock file;
@@ -17,7 +17,7 @@
    - add its line to `db/migrations.lock` (`shasum -a 256 V<next>__<what>.sql`);
    - in the PR description, explain the change, why it is needed, what it does to existing rows, and how to roll it back;
    - have it reviewed. A change to the data model also updates the data model page and this document.
-4. **Version tags.** Each approved schema state gets a git tag: `db-schema-v1.0` = V1–V5, `db-schema-v1.1` = V1–V6, `db-schema-v1.2` = V1–V7, `db-schema-v1.3` = V1–V8, `db-schema-v1.4` = V1–V9 (created on the merge commit to `main`). Bump the minor version for additive changes. Bump the major version for changes that alter or remove existing structures.
+4. **Version tags.** Each approved schema state gets a git tag: `db-schema-v1.0` = V1–V5, `db-schema-v1.1` = V1–V6, `db-schema-v1.2` = V1–V7, `db-schema-v1.3` = V1–V8, `db-schema-v1.4` = V1–V9, `db-schema-v1.5` = V1–V10 (created on the merge commit to `main`). Bump the minor version for additive changes. Bump the major version for changes that alter or remove existing structures.
 
 ## The design in one paragraph
 Three PostgreSQL schemas:
@@ -41,8 +41,15 @@ Three PostgreSQL schemas:
 - QA keys (`qa_key`) store only a 64-character SHA-256 hex hash (unique), a lower-case owner email and a trimmed 1–40 character name; `expires_at` is exactly `created_at + 2160 hours`. A guard trigger lets only `revoked_at` (once, from NULL) and `last_used_at` (forward only) change, and DELETE and TRUNCATE are rejected (42501).
 - The decision role checks (`review_decision`, `pair_review`) do not admit `qa`: a QA account can never decide, even past the web and the API.
 - Enumerations and confidence (0–1) are enforced by CHECK constraints.
+- A local name (`local_name`) is trimmed, non-empty and never the ICD-11 name itself; a NULL local name records that none is needed.
 
 ## Change log
+
+### V10 `local_names` (db-schema-v1.5)
+- **The change:** adds `curated.local_name` (`xm_code` primary key, `icd11_name`, `local_name` nullable, `note`, `decided_on`) with ten reviewed rows, and the function `curated.display_name(bds_id, name)`, which returns "{local} ({name, lower case})" when the substance's ICD-11 XM code has a local name and the name unchanged otherwise (NULL stays NULL).
+- **Why it is needed:** the product owner's decision of 07/12/2026 (D82): readers in Bangladesh know some substances by another name than the ICD-11 one, so the site shows "Paracetamol (acetaminophen)". The list is keyed by XM code, so a substance minted later picks its row up, and a row with no local name records that the DGDA name differs only by a salt. The substances stage warns on a differing DGDA name with no row. Stored names, `names[]`, approval views and snapshots are unchanged.
+- **What it does to existing rows:** nothing. The table and function are new; no substance, name or snapshot changes, so no record goes back to review. Adding or changing a local name later is a new migration, reviewed like this one.
+- **How to roll it back:** V10 stays. Older images never read the table or call the function, so they run unchanged on V10 and show the stored names again.
 
 ### V9 `qa_keys` (db-schema-v1.4)
 - **The change:** adds `ops.qa_key` (id, `key_hash`, `owner_email`, `name`, `created_at`, `expires_at`, `revoked_at`, `last_used_at`) with its checks (64 lower-case hex hash, unique; lower-case owner of 3–320 characters; trimmed name of 1–40 characters with no control character; lifetime exactly 2160 hours; revocation and last use not before creation), the index `qa_key_owner_idx (owner_email, created_at DESC, id DESC)`, the guard trigger `ops.qa_key_guard()` (only `revoked_at`, once, and `last_used_at`, forward, may change), DELETE and TRUNCATE triggers on `ops.reject_change()` and a REVOKE. Widens `audit_event.event` with `qa_key_created` and `qa_key_revoked`, and `audit_event.actor_role` with `qa`. `review_decision` and `pair_review` role checks are **not** widened.

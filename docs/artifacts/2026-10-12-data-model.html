@@ -121,8 +121,8 @@ a { color: var(--accent); }
     <h1>BDDrug KB data model</h1>
     <p class="lede">How the Bangladesh drug knowledge base is stored in PostgreSQL. It covers the brand, clinical drug and substance levels, the crosswalk codes, the DDInter interaction mirror, and the evidence and review tables behind the approval gate.</p>
     <div class="meta">
-      <span>Schema as of 12 Oct 2026</span>
-      <span>Migrations V1–V9 (V9, db-schema-v1.4, adds self-service QA keys and the qa role)</span>
+      <span>Schema as of 8 Dec 2026</span>
+      <span>Migrations V1–V10 (V10, db-schema-v1.5, adds reviewed local names such as Paracetamol)</span>
       <span>PostgreSQL 16</span>
       <span>Row counts: live pilot (10 medicines)</span>
     </div>
@@ -130,7 +130,7 @@ a { color: var(--accent); }
 
   <section class="stack">
     <div class="stack col">
-      <h2>Three schemas, 24 tables</h2>
+      <h2>Three schemas, 26 tables</h2>
       <p>Data moves one way. Source responses are stored verbatim in <span class="chip raw">raw</span>. They are interpreted into the drug master and interaction knowledge in <span class="chip curated">curated</span>. Every pipeline run, review decision and flag is recorded in <span class="chip ops">ops</span>, and the public site only shows curated records whose ops review is approved.</p>
     </div>
     <div class="schemas">
@@ -154,6 +154,7 @@ a { color: var(--accent); }
           <li><code>substance_name</code> <span>45</span></li>
           <li><code>substance_code</code> <span>84</span></li>
           <li><code>interaction_coverage</code> <span>11</span></li>
+          <li><code>local_name</code> <span>10</span></li>
           <li><code>ddinter_drug</code> <span>12</span></li>
           <li><code>ddinter_pair</code> <span>6,305</span></li>
           <li><code>ddinter_interaction_text</code> <span>15</span></li>
@@ -234,6 +235,7 @@ erDiagram
   substance ||--|{ substance_name : "synonyms"
   substance ||--o| interaction_coverage : "coverage"
   brand_product_ingredient }o..|| substance_code : "xm_code = code (system ICD11_XM)"
+  substance_code |o..o| local_name : "code = xm_code (system ICD11_XM)"
 
   brand_product {
     text concept_id PK "OCL id, e.g. 186-0030-006--napa"
@@ -295,6 +297,13 @@ erDiagram
     text coverage "full | none"
     text note
     timestamptz updated_at
+  }
+  local_name {
+    text xm_code PK "ICD-11 XM code"
+    text icd11_name "the ICD-11 name it was decided for"
+    text local_name "nullable: decided, none kept"
+    text note "why"
+    date decided_on
   }
 </pre>
     </div>
@@ -502,6 +511,7 @@ erDiagram
     </div>
     <div class="rules">
       <div class="rule"><h3>One substance per ICD-11 XM code</h3><p>A partial unique index on <code>substance_code(code) WHERE system = 'ICD11_XM'</code>. DGDA maps every product to salt-free XM substances, so Warfarin Sodium and Warfarin share one substance.</p><span class="where">substance_code_xm_unique</span></div>
+      <div class="rule"><h3>Local names are reviewed, and stored names never change</h3><p><code>local_name</code> holds one decision per ICD-11 XM code: the name Bangladesh uses (Paracetamol for Acetaminophen) or NULL when the stored name stays alone. <code>curated.display_name()</code> shows a substance as “Paracetamol (acetaminophen)”; the stored <code>preferred_name</code> and its approval view are untouched, so no record re-opens. The substances stage warns when DGDA’s name differs from the ICD-11 and RxNorm names and no decision exists.</p><span class="where">local_name · curated.display_name()</span></div>
       <div class="rule"><h3>Permanent, bounded IDs</h3><p><code>BDS-</code> and <code>BDC-</code> come from sequences capped at 999,999 with NO CYCLE. Re-runs look up existing IDs before minting, so an ID is never reused or renumbered.</p><span class="where">curated.bds_seq · curated.bdc_seq</span></div>
       <div class="rule"><h3>Same strength and form, same clinical drug</h3><p><code>clinical_drug.signature</code> is unique: dose form, route and the sorted strengths. Two brands of paracetamol 500 mg tablet share one BDC.</p><span class="where">clinical_drug.signature UNIQUE</span></div>
       <div class="rule"><h3>Route-aware interactions</h3><p>A DDINTER code carries a <code>route_scope</code>. An eye-drop product uses the ophthalmic DDInter entry when one exists; otherwise the alert is marked “route assumed”.</p><span class="where">substance_code.route_scope</span></div>
@@ -549,6 +559,7 @@ erDiagram
           <tr><td class="t">substance_name</td><td class="mono">bds_id, name, name_type</td><td>All the names a substance goes by (INN, local, RxNorm, DDInter).</td><td class="n">45</td></tr>
           <tr><td class="t">substance_code</td><td class="mono">bds_id, system, code</td><td>Crosswalk codes with source, method and confidence; DDINTER codes carry a route scope.</td><td class="n">84</td></tr>
           <tr><td class="t">interaction_coverage</td><td class="mono">bds_id</td><td>Whether DDInter covers the substance (full / none).</td><td class="n">11</td></tr>
+          <tr><td class="t">local_name</td><td class="mono">xm_code</td><td>Reviewed local-name decisions per ICD-11 XM code: the name shown first, or NULL for none. Changed only by a new migration.</td><td class="n">10</td></tr>
           <tr class="grp"><td colspan="4"><span class="chip curated">curated · DDInter mirror</span></td></tr>
           <tr><td class="t">ddinter_drug</td><td class="mono">ddinter_id</td><td>DDInter entries we mapped: name, ATC codes, DrugBank id, route scope.</td><td class="n">12</td></tr>
           <tr><td class="t">ddinter_pair</td><td class="mono">ddinter_a, ddinter_b</td><td>Every drug–drug pair of each mapped drug, including partners we have not loaded yet.</td><td class="n">6,305</td></tr>
@@ -593,5 +604,5 @@ erDiagram
     </ol>
   </section>
 
-  <footer>Generated from <code>db/migrations/V1–V7</code> in the drugbd repository, with row counts read from the live database on 12 Oct 2026 (the V6 tables show 0 until the P0 release). Diagrams show every column. Mermaid diagrams scroll sideways on small screens.</footer>
+  <footer>Generated from <code>db/migrations/V1–V7</code> in the drugbd repository, with V8–V10 added by hand, with row counts read from the live database on 12 Oct 2026 (the V6 tables show 0 until the P0 release). Diagrams show every column. Mermaid diagrams scroll sideways on small screens.</footer>
 </div>

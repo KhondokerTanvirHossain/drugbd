@@ -31,7 +31,7 @@ public class IngredientSummaryReader {
 
     public Mono<List<IngredientSummary>> read(String conceptId, String bdcId, String route) {
         DatabaseClient.GenericExecuteSpec spec = db.sql("""
-                SELECT bpi.ingredient_name, xm.bds_id, s.preferred_name, cdi.raw_text, cdi.strength_value, cdi.strength_unit,
+                SELECT bpi.ingredient_name, xm.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name, cdi.raw_text, cdi.strength_value, cdi.strength_unit,
                        cdi.per_value, cdi.per_unit, ic.coverage, ic.note
                 FROM curated.brand_product_ingredient bpi
                 LEFT JOIN curated.substance_code xm ON xm.system = 'ICD11_XM' AND xm.code = bpi.xm_code

@@ -53,7 +53,7 @@ public class R2dbcProductInteractionsAdapter implements ProductInteractionsPort 
                        min(ARRAY[concept_id, xm]) AS first
                 FROM subs
                 GROUP BY bds_id, unmapped, route)
-            SELECT g.bds_id, coalesce(s.preferred_name, g.unmapped) AS name, ic.coverage, g.route, g.n, g.ids, g.names, g.labs, g.worst
+            SELECT g.bds_id, coalesce(curated.display_name(s.bds_id, s.preferred_name), g.unmapped) AS name, ic.coverage, g.route, g.n, g.ids, g.names, g.labs, g.worst
             FROM g
             LEFT JOIN curated.substance s ON s.bds_id = g.bds_id
             LEFT JOIN curated.interaction_coverage ic ON ic.bds_id = g.bds_id
@@ -71,7 +71,7 @@ public class R2dbcProductInteractionsAdapter implements ProductInteractionsPort 
 
     @Override public Mono<Facts> facts(String conceptId) {
         Mono<List<Line>> mine = db.sql("""
-                SELECT cd.route, bpi.xm_code, bpi.ingredient_name, s.bds_id, s.preferred_name, ic.coverage
+                SELECT cd.route, bpi.xm_code, bpi.ingredient_name, s.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name, ic.coverage
                 FROM curated.brand_product bp
                 LEFT JOIN curated.clinical_drug cd ON cd.bdc_id = bp.bdc_id
                 JOIN curated.brand_product_ingredient bpi ON bpi.concept_id = bp.concept_id

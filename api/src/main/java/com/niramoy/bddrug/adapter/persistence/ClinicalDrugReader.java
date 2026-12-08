@@ -23,7 +23,7 @@ class ClinicalDrugReader {
         String[] ids = bdcIds.stream().filter(Objects::nonNull).distinct().toArray(String[]::new);
         if (ids.length == 0) return Mono.just(Map.of());
         Mono<List<IngredientRow>> rows = db.sql("""
-                SELECT cd.bdc_id, cd.display_name, cd.dose_form, cd.route, i.bds_id, s.preferred_name,
+                SELECT cd.bdc_id, cd.display_name, cd.dose_form, cd.route, i.bds_id, curated.display_name(s.bds_id, s.preferred_name) AS preferred_name,
                        i.strength_value, i.strength_unit, i.per_value, i.per_unit
                 FROM curated.clinical_drug cd
                 LEFT JOIN curated.clinical_drug_ingredient i ON i.bdc_id = cd.bdc_id

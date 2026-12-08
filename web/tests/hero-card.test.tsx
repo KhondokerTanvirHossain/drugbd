@@ -90,6 +90,16 @@ describe("HeroCard (§6.1, §1.6 item 9)", () => {
     expect(html).toContain("rv--approved");
     expect(html).not.toContain("Example");
   });
+  it("a substance shown with its local name (D82) does not repeat it as 'also listed as'", () => {
+    const ing = NAPA.clinicalDrug!.ingredients[0];
+    const local: PublicProduct = { ...NAPA, clinicalDrug: { ...NAPA.clinicalDrug!, ingredients: [{ ...ing, name: "Paracetamol (acetaminophen)",
+      summary: { ...ing.summary!, name: "Paracetamol (acetaminophen)" } }] } };
+    const html = renderToStaticMarkup(<HeroCard hero={local} />);
+    expect(html).toContain("Paracetamol (acetaminophen)");
+    expect(html).not.toContain("also listed as Paracetamol");
+    expect(html).not.toContain("also Paracetamol");
+  });
+
   it("the narrow parts are marked so CSS can drop them below 480 px", () => {
     const html = renderToStaticMarkup(<HeroCard hero={NAPA} />);
     // Brand: short label, form and mono DAR stay; the company is wide-only
