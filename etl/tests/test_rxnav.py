@@ -160,3 +160,68 @@ def test_exact_multiple_ids_ambiguous_returns_none(client):
     m.get(f"{B}/rxcui/1/properties.json").respond(json=_props("1", "a", "IN"))
     m.get(f"{B}/rxcui/2/properties.json").respond(json=_props("2", "b", "IN"))
     assert c.rxcui_for_name("multi") is None
+
+
+def _drugbank_reverse(m, ids):
+    for d in ids:
+        m.get(f"{B}/rxcui.json", params={"idtype": "DRUGBANK", "id": d}).respond(json=fx(f"drugbank_{d}_rxcui.json"))
+
+
+def test_niacinamide_drops_the_drugbank_id_rxnav_also_gives_niacin(client):
+    """D84: RxNav gives niacinamide (7405) DB00627 (niacin, also RxCUI 7393) and DB02701 (nicotinamide, only 7405).
+    An id RxNav also maps to another ingredient is dropped while one that maps to this ingredient alone remains."""
+    c, m = client
+    m.get(f"{B}/rxcui/7405/properties.json").respond(json=fx("7405_properties.json"))
+    m.get(f"{B}/rxcui/7405/allProperties.json", params={"prop": "codes"}).respond(json=fx("7405_codes.json"))
+    _drugbank_reverse(m, ["DB00627", "DB02701"])
+    m.get(f"{B}/rxcui/7393/properties.json").respond(json=fx("7393_properties.json"))
+    assert c.codes_for_rxcui("7405") == RxCodes("7405", "niacinamide", "IN", ("A11HA01",), ("DB02701",), ("173196005",))
+
+
+def test_vitamin_b12_keeps_both_ids_that_map_to_it_alone(client):
+    """DB00115 (cyanocobalamin) and DB14098 (cobalamin) both map only to RxCUI 11248: both stay."""
+    c, m = client
+    m.get(f"{B}/rxcui/11248/properties.json").respond(json=fx("11248_properties.json"))
+    m.get(f"{B}/rxcui/11248/allProperties.json", params={"prop": "codes"}).respond(json=fx("11248_codes.json"))
+    _drugbank_reverse(m, ["DB00115", "DB14098"])
+    assert c.codes_for_rxcui("11248").drugbank == ("DB00115", "DB14098")
+
+
+def test_every_drugbank_id_shared_keeps_them_all(client):
+    """No id maps to this ingredient alone: nothing tells which is right, so all stay (as before D84)."""
+    c, m = client
+    m.get(f"{B}/rxcui/7405/properties.json").respond(json=fx("7405_properties.json"))
+    m.get(f"{B}/rxcui/7405/allProperties.json", params={"prop": "codes"}).respond(json=fx("7405_codes.json"))
+    for d in ("DB00627", "DB02701"):
+        m.get(f"{B}/rxcui.json", params={"idtype": "DRUGBANK", "id": d}).respond(json={"idGroup": {"rxnormId": ["7393", "7405"]}})
+    m.get(f"{B}/rxcui/7393/properties.json").respond(json=fx("7393_properties.json"))
+    assert c.codes_for_rxcui("7405").drugbank == ("DB00627", "DB02701")
+
+
+def test_unknown_reverse_lookup_is_no_evidence_against_an_id(client):
+    """An id RxNav cannot look back up (empty or 404) is not dropped: only a mapping to another ingredient counts."""
+    c, m = client
+    m.get(f"{B}/rxcui/7405/properties.json").respond(json=fx("7405_properties.json"))
+    m.get(f"{B}/rxcui/7405/allProperties.json", params={"prop": "codes"}).respond(json=fx("7405_codes.json"))
+    m.get(f"{B}/rxcui.json", params={"idtype": "DRUGBANK", "id": "DB00627"}).respond(json={"idGroup": {}})
+    m.get(f"{B}/rxcui.json", params={"idtype": "DRUGBANK", "id": "DB02701"}).respond(404)
+    assert c.codes_for_rxcui("7405").drugbank == ("DB00627", "DB02701")
+
+
+def test_a_single_drugbank_id_needs_no_reverse_lookup(client):
+    c, m = client
+    m.get(f"{B}/rxcui/161/properties.json").respond(json=fx("161_properties.json"))
+    m.get(f"{B}/rxcui/161/allProperties.json", params={"prop": "codes"}).respond(json=fx("161_codes.json"))
+    reverse = m.get(f"{B}/rxcui.json", params={"idtype": "DRUGBANK", "id": "DB00316"}).respond(json={})
+    assert c.codes_for_rxcui("161").drugbank == ("DB00316",) and not reverse.called
+
+
+def test_a_salt_form_of_the_same_drug_is_no_other_ingredient(client):
+    """An id that also maps to a PIN (a salt or precise form) is not dropped: the PIN is the same drug."""
+    c, m = client
+    m.get(f"{B}/rxcui/7405/properties.json").respond(json=fx("7405_properties.json"))
+    m.get(f"{B}/rxcui/7405/allProperties.json", params={"prop": "codes"}).respond(json=fx("7405_codes.json"))
+    m.get(f"{B}/rxcui.json", params={"idtype": "DRUGBANK", "id": "DB00627"}).respond(json={"idGroup": {"rxnormId": ["7405", "99999"]}})
+    m.get(f"{B}/rxcui.json", params={"idtype": "DRUGBANK", "id": "DB02701"}).respond(json=fx("drugbank_DB02701_rxcui.json"))
+    m.get(f"{B}/rxcui/99999/properties.json").respond(json={"properties": {"rxcui": "99999", "name": "niacinamide salt", "tty": "PIN"}})
+    assert c.codes_for_rxcui("7405").drugbank == ("DB00627", "DB02701")

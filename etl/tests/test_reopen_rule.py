@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 from bddrug_etl.jobs import run_pipeline
 from bddrug_etl.rxnav.client import RxCodes
 from test_shared_reopen import (  # noqa: F401  (url and clean are fixtures)
-    ALIAS, BOTH, OT, SH, X, Y, Z, FakeDDInter, FakeRxNav, Harness, approve, batch_status, clean, concept, concepts, coverage,
+    ALIAS, BOTH, OT, ROOT, SH, X, Y, Z, FakeDDInter, FakeRxNav, Harness, approve, batch_status, clean, concept, concepts, coverage,
     ddinter_codes, item, q, run, url)
 
 REMOVED = "removed from batch file"
@@ -369,6 +369,39 @@ def test_reopen_run_with_a_covered_change_reopens_an_approved_target(url, tmp_pa
     assert batch_status(url, "0420-a") == "in_review"
     assert not public(url, X)
     assert not any("--reopen not confirmed" in r.getMessage() for r in caplog.records if r.name == "run_pipeline")
+
+
+class RxNiacinamide(FakeRxNav):
+    """Sharedium is niacinamide as RxNav knew it before D84: both DrugBank ids, one of them niacin's."""
+
+    def rxcui_for_name(self, name):
+        return ("7405", "rxnav-exact") if name == "Sharedium" else None
+
+    def codes_for_rxcui(self, rxcui):
+        return RxCodes(rxcui, "niacinamide", "IN", ("A11HA01",), ("DB00627", "DB02701"), ())
+
+
+def test_v12_then_a_substances_rerun_of_the_one_product_reopens_its_approval_d84(url, tmp_path):
+    """D84 on production: V12 removes niacin's DrugBank id from niacinamide, then the engineer reruns the approved product
+    alone (--concept, substances stage). Its approval covered the removed id, so it goes back to review; the rerun does
+    not fetch the codes again (the substance has its RxCUI), so the id stays removed."""
+    dd = FakeDDInter(BOTH)
+    assert run(Harness(url, dd, rxnav=RxNiacinamide()), tmp_path, "0430-a", [X]) == 0
+    decided = approve(url, "0430-a", X)
+    drugbank = "SELECT code FROM curated.substance_code WHERE system = 'DRUGBANK' ORDER BY code"
+    assert q(url, drugbank) == [("DB00627",), ("DB02701",)]
+    rerun = ("--concept", X, "--stages", "substances")
+    assert run(Harness(url, dd, rxnav=RxNiacinamide()), tmp_path, "0430-a", [X], *rerun) == 0
+    control, decided_stamp = item(url, "0430-a", X)
+    assert control == "ok"  # control: the same rerun without V12 changes nothing the approval covered
+    with psycopg.connect(url) as c:
+        c.execute((ROOT / "db/migrations/V12__ambiguous_drugbank.sql").read_text())
+    assert q(url, drugbank) == [("DB02701",)]
+    assert item(url, "0430-a", X)[0] == "ok"  # the migration alone stamps nothing
+    assert run(Harness(url, dd, rxnav=RxNiacinamide()), tmp_path, "0430-a", [X], *rerun) == 0
+    review, stamp = item(url, "0430-a", X)
+    assert review == "pending" and stamp > decided and stamp > decided_stamp
+    assert q(url, drugbank) == [("DB02701",)]
 
 
 def test_reopen_run_reopens_an_approved_dependent_whose_view_changed(url, tmp_path):

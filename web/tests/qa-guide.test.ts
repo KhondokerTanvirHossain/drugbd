@@ -51,6 +51,9 @@ const GUIDE_HISTORY: readonly { version: string; sha256: string }[] = [
   // as in "Paracetamol (acetaminophen)"; check the icd11 name against ICD-11 (pitfalls); the substances stage also
   // warns for an undecided local name (checks, pitfalls)
   { version: "1.10.0", sha256: "2aaa282fbfc41c92f537b572be1f5b4505e856259785c843e168f061c090ae30" },
+  // 1.11.0 (D84): of several DrugBank ids RxNav gives, one it also gives another ingredient is dropped while one of
+  // the ingredient's own remains, so a record can list fewer than RxNav (sources)
+  { version: "1.11.0", sha256: "ba8739173add98c66f04ec1d0c37db1afd0d6774d31e57c65bd60583c63000f4" },
 ];
 
 const contentHash = () => createHash("sha256")

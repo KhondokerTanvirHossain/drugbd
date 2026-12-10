@@ -13,7 +13,7 @@
  */
 
 /** §7.11.5: semver, independent of the server version. */
-export const GUIDE_VERSION = "1.10.0";
+export const GUIDE_VERSION = "1.11.0";
 export const GUIDE_TITLE = "IntelliDrugs QA guide";
 export const GUIDE_TOPICS = ["overview", "data_model", "sources", "checks", "pitfalls", "reporting"] as const;
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
@@ -142,7 +142,7 @@ const SOURCES = md(
   "",
   "## DrugBank",
   "",
-  "- `DRUGBANK` ids come from RxNav: `https://go.drugbank.com/drugs/{c}`.",
+  "- `DRUGBANK` ids come from RxNav: `https://go.drugbank.com/drugs/{c}`. Of several, one RxNav also gives another ingredient is dropped while one of the ingredient's own remains: niacinamide keeps `DB02701`, not niacin's `DB00627`.",
   "- DrugBank refuses automated requests (a plain HTTP request gets 403), so a person checks a DrugBank id in a browser, or through the DrugBank link on the DDInter drug page.",
   "",
   "## ICD-11",

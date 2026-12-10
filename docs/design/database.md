@@ -1,11 +1,11 @@
 # Database design and schema lock
 
-**Status:** locked as `db-schema-v1.6`. The product owner approved `db-schema-v1.0` (V1–V5) on 2026-10-12; V6 is the additive change in the IntelliDrugs UX spec (§7.6); V7 is the additive P1C change (§7.8); V8 is the additive QA change (§7.9.6); V9 is the additive QA portal change (§7.10.2); V10 is the additive local-names change (D82); V11 is the data fix for stale DGDA names (D83).
-**Schema:** migrations `V1`–`V11` in `db/migrations/`, applied on drugdb.eliooo.org.
+**Status:** locked as `db-schema-v1.7`. The product owner approved `db-schema-v1.0` (V1–V5) on 2026-10-12; V6 is the additive change in the IntelliDrugs UX spec (§7.6); V7 is the additive P1C change (§7.8); V8 is the additive QA change (§7.9.6); V9 is the additive QA portal change (§7.10.2); V10 is the additive local-names change (D82); V11 is the data fix for stale DGDA names (D83); V12 is the data fix for an ambiguous DrugBank id (D84).
+**Schema:** migrations `V1`–`V12` in `db/migrations/`, applied on drugdb.eliooo.org.
 **Reference:** [Data model page](../artifacts/2026-10-12-data-model.html) (repo copy) · live version: https://claude.ai/artifact/5axV32KDeM55TrSUNF4qGc
 
 ## What "locked" means
-1. **Applied migrations are immutable.** `V1`–`V11` are never edited, renamed or removed. Their SHA-256 checksums are recorded in `db/migrations.lock`.
+1. **Applied migrations are immutable.** `V1`–`V12` are never edited, renamed or removed. Their SHA-256 checksums are recorded in `db/migrations.lock`.
 2. **CI enforces it.** The `schema-lock` job runs `db/check-migration-lock.sh` on every push and pull request. The job fails when:
    - a locked file changed, is missing, or was renamed;
    - a migration exists that is not in the lock file;
@@ -17,7 +17,7 @@
    - add its line to `db/migrations.lock` (`shasum -a 256 V<next>__<what>.sql`);
    - in the PR description, explain the change, why it is needed, what it does to existing rows, and how to roll it back;
    - have it reviewed. A change to the data model also updates the data model page and this document.
-4. **Version tags.** Each approved schema state gets a git tag: `db-schema-v1.0` = V1–V5, `db-schema-v1.1` = V1–V6, `db-schema-v1.2` = V1–V7, `db-schema-v1.3` = V1–V8, `db-schema-v1.4` = V1–V9, `db-schema-v1.5` = V1–V10, `db-schema-v1.6` = V1–V11 (created on the merge commit to `main`). Bump the minor version for additive changes. Bump the major version for changes that alter or remove existing structures.
+4. **Version tags.** Each approved schema state gets a git tag: `db-schema-v1.0` = V1–V5, `db-schema-v1.1` = V1–V6, `db-schema-v1.2` = V1–V7, `db-schema-v1.3` = V1–V8, `db-schema-v1.4` = V1–V9, `db-schema-v1.5` = V1–V10, `db-schema-v1.6` = V1–V11, `db-schema-v1.7` = V1–V12 (created on the merge commit to `main`). Bump the minor version for additive changes. Bump the major version for changes that alter or remove existing structures.
 
 ## The design in one paragraph
 Three PostgreSQL schemas:
@@ -44,6 +44,12 @@ Three PostgreSQL schemas:
 - A local name (`local_name`) is trimmed, non-empty and never the ICD-11 name itself; a NULL local name records that none is needed.
 
 ## Change log
+
+### V12 `ambiguous_drugbank` (db-schema-v1.7)
+- **The change:** data only. Deletes the `substance_code` row DRUGBANK `DB00627` from the substance whose RxCUI is 7405 (niacinamide; on production BDS-000019, Nicotinamide). Matched by the RxCUI, so a database without that substance changes nothing.
+- **Why it is needed:** RxNav gives niacinamide two DrugBank ids: DB02701 (nicotinamide) and DB00627, which RxNav also gives niacin (RxCUI 7393). The substances stage stored both, so nicotinamide showed niacin's DrugBank id (QA review, 07/12/2026). The RxNav client now keeps only the ids that map to the ingredient alone (D84); this removes the id stored before. The DDInter mapping (DDInter1289) is unchanged: it was confirmed by DB02701.
+- **What it does to existing rows:** removes that one code. DrugBank ids are covered by approvals, so an approved product with nicotinamide goes back to review on its next run (the reopen rule). On production the engineer reran the one such product, Aristovit (batch 0002), with `--concept` and the substances stage, as the product owner decided on 09/12/2026.
+- **How to roll it back:** V12 stays. Older images keep the corrected row; only a new lookup of an RxCUI would store an ambiguous id again.
 
 ### V11 `stale_dgda_names` (db-schema-v1.6)
 - **The change:** data only. Replaces three `substance_name` rows of type `dgda_content` with the name today's parser stores for the same text: "Clonazepam .5 mg" becomes "Clonazepam", "Ceftriaxone 1 gm" becomes "Ceftriaxone", "Diclofenac Sodium 1 gm/100 gm" becomes "Diclofenac". Rows are matched by the exact stale text, so a database without them changes nothing; a clean name that is already there is not duplicated.

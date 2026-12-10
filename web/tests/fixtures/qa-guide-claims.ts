@@ -186,6 +186,11 @@ export const CLAIMS: readonly Claim[] = [
   c("data_model", "`ATC`, `DRUGBANK` and `SNOMEDCT` come from RxNav for that RxCUI, with the same method and confidence.",
     code(F.substances, 'for system, values in (("ATC", codes.atc), ("DRUGBANK", codes.drugbank), ("SNOMEDCT", codes.snomedct))')),
   c("data_model", "Every 7-character ATC code RxNav lists is kept.", code(F.rxnav, 'pick("ATC", lambda v: len(v) == 7)')),
+  // guide 1.11.0 (D84): an ambiguous DrugBank id is dropped while one of the ingredient's own remains
+  c("sources", "Of several, one RxNav also gives another ingredient is dropped while one of the ingredient's own remains",
+    code(F.rxnav, "shared = {d for d in ids if any(self._is_other_ingredient(rxcui, r) for r in self._rxcuis_for_drugbank(d))}")),
+  c("sources", "niacinamide keeps `DB02701`, not niacin's `DB00627`.",
+    test(F.rxnavTest, "def test_niacinamide_drops_the_drugbank_id_rxnav_also_gives_niacin(client):")),
   // fix round 2: the stored RxCUI is always an ingredient (IN)
   c("data_model", "It is always an ingredient (IN): a salt's PIN leads to its IN (`pitfalls`).",
     code(F.rxnav, '"""Resolve to an IN rxcui, following a PIN to its base IN. None if unknown or ambiguous."""')),
@@ -263,7 +268,7 @@ export const CLAIMS: readonly Claim[] = [
   c("sources", "As data, without a browser: `https://rxnav.nlm.nih.gov/REST/rxcui/{c}/allProperties.json?prop=codes`",
     external("https://rxnav.nlm.nih.gov/REST/rxcui/161/allProperties.json?prop=codes", "20/10/2026")),
   c("sources", "lists the codes RxNav holds for an RxCUI, `ATC`, `DRUGBANK` and `SNOMEDCT` among them; the pipeline reads the same call.",
-    code(F.rxnav, 'pick("ATC", lambda v: len(v) == 7), pick("DRUGBANK"), pick("SNOMEDCT")')),
+    code(F.rxnav, 'pick("ATC", lambda v: len(v) == 7), self._own_drugbank(rxcui, pick("DRUGBANK")),')),
   // fix round 5, guide 1.5.0: the two RxNav calls that give an RxCUI's name and tty and a PIN's IN (client.py _properties, _final_in)
   c("sources", "`https://rxnav.nlm.nih.gov/REST/rxcui/{c}/properties.json` gives an RxCUI's `name` and `tty`",
     code(F.rxnav, 'return self._json(f"/rxcui/{rxcui}/properties.json").get("properties") or {}')),
