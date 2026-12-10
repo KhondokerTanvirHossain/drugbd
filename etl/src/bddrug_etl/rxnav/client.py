@@ -84,4 +84,22 @@ class RxNavClient:
             return tuple(out)
 
         return RxCodes(rxcui, props.get("name", ""), props.get("tty", ""),
-                       pick("ATC", lambda v: len(v) == 7), pick("DRUGBANK"), pick("SNOMEDCT"))
+                       pick("ATC", lambda v: len(v) == 7), self._own_drugbank(rxcui, pick("DRUGBANK")),
+                       pick("SNOMEDCT"))
+
+    def _own_drugbank(self, rxcui: str, ids: tuple[str, ...]) -> tuple[str, ...]:
+        """D84: with several DrugBank ids, drop each one RxNav also maps to another ingredient (IN), as long as one that
+        maps to no other ingredient remains. Niacinamide (7405) gets DB00627, which is niacin (7393) too, and DB02701,
+        nicotinamide only: DB02701 stays. A salt or precise form (PIN) of the same drug is not another ingredient. With
+        no such id, nothing says which is right, so all stay."""
+        if len(ids) < 2:
+            return ids
+        shared = {d for d in ids if any(self._is_other_ingredient(rxcui, r) for r in self._rxcuis_for_drugbank(d))}
+        own = tuple(d for d in ids if d not in shared)
+        return own if own else ids
+
+    def _rxcuis_for_drugbank(self, drugbank_id: str) -> list[str]:
+        return self._json("/rxcui.json", {"idtype": "DRUGBANK", "id": drugbank_id}).get("idGroup", {}).get("rxnormId") or []
+
+    def _is_other_ingredient(self, rxcui: str, other: str) -> bool:
+        return other != rxcui and self._properties(other).get("tty") == "IN"

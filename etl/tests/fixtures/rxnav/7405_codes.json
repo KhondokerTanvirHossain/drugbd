@@ -1,0 +1,31 @@
+{
+ "propConceptGroup": {
+  "propConcept": [
+   {
+    "propCategory": "CODES",
+    "propName": "ATC",
+    "propValue": "A11HA01"
+   },
+   {
+    "propCategory": "CODES",
+    "propName": "DRUGBANK",
+    "propValue": "DB00627"
+   },
+   {
+    "propCategory": "CODES",
+    "propName": "DRUGBANK",
+    "propValue": "DB02701"
+   },
+   {
+    "propCategory": "CODES",
+    "propName": "RxCUI",
+    "propValue": "7405"
+   },
+   {
+    "propCategory": "CODES",
+    "propName": "SNOMEDCT",
+    "propValue": "173196005"
+   }
+  ]
+ }
+}
